@@ -128,7 +128,7 @@ operaton:
     auto-deployment-enabled: false
     database:
       schema-name:
-      schema-update: true
+      schema-update: false
       table-prefix:
       type: postgres
     filter:

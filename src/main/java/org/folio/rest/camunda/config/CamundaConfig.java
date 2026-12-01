@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.util.concurrent.ConcurrentHashMap;
 import org.folio.rest.camunda.provider.LoggerProvider;
 import org.folio.spring.tenant.config.JpaPropertiesHibernateConfig;
+import org.folio.spring.tenant.config.SpringDataSourceConfig;
 import org.folio.spring.tenant.config.TenantConfig;
 import org.folio.spring.tenant.service.SchemaService;
 import org.operaton.bpm.engine.impl.cfg.ProcessEnginePlugin;

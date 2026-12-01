@@ -4,6 +4,7 @@ import org.folio.rest.camunda.exception.RequestMissingWorkflowException;
 import org.folio.rest.camunda.exception.ScriptTaskDeserializeCodeFailure;
 import org.folio.rest.camunda.exception.WorkflowAlreadyActiveException;
 import org.folio.rest.camunda.listener.ScriptListener;
+import org.folio.rest.camunda.manager.TenantEngineManager;
 import org.folio.rest.camunda.utility.LoggerStream;
 import org.folio.rest.workflow.model.Workflow;
 import org.folio.spring.tenant.storage.ThreadLocalStorage;
@@ -31,14 +32,18 @@ public class CamundaApiService {
 
   private final BpmnModelFactory bpmnModelFactory;
 
+  private final TenantEngineManager tenantEngineManager;
+
   /**
    * Initializer.
    *
-   * @param bpmnModelFactory The model factory.
+   * @param bpmnModelFactory    The model factory.
+   * @param tenantEngineManager The tenant engine manager.
    */
-  public CamundaApiService(BpmnModelFactory bpmnModelFactory) {
+  public CamundaApiService(BpmnModelFactory bpmnModelFactory, TenantEngineManager tenantEngineManager) {
 
     this.bpmnModelFactory = bpmnModelFactory;
+    this.tenantEngineManager = tenantEngineManager;
   }
 
   public Workflow deployWorkflow(Workflow workflow)
@@ -61,7 +66,7 @@ public class CamundaApiService {
 
     Bpmn.validateModel(modelInstance);
 
-    final ProcessEngine processEngine = ProcessEngines.getDefaultProcessEngine();
+    final ProcessEngine processEngine = tenantEngineManager.getEngine(tenant);
     final RepositoryService repositoryService = processEngine.getRepositoryService();
 
     processEngine.getProcessEngineConfiguration()
@@ -72,7 +77,8 @@ public class CamundaApiService {
       final Deployment deployment = repositoryService.createDeployment().name(workflow.getName())
         .addModelInstance(workflow.getName().replace(" ", "") + ".bpmn", modelInstance)
         .source("mod-workflow")
-        .tenantId(tenant).deploy();
+        .tenantId(tenant)
+        .deploy();
 
       final String deploymentId = deployment.getId();
 

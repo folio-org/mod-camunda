@@ -29,7 +29,7 @@ public class CamundaProcessEngineConfig implements OperatonProcessEngineConfigur
   private final JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig;
 
   private final SchemaService schemaService;
-  
+
   private final TenantConfig tenantConfig;
 
   /**
@@ -52,10 +52,11 @@ public class CamundaProcessEngineConfig implements OperatonProcessEngineConfigur
   public void preInit(ProcessEngineConfigurationImpl config) {
 
     LOG.debug(
-      "Initializing engine with schema '{}' and schema update '{}'; thread local has tenant of '{}'.",
+      "Initializing engine with schema '{}' and schema update '{}'; thread local has tenant of '{}' and schema of '{}'.",
       config.getDatabaseSchema(),
       config.getDatabaseSchemaUpdate(),
-      ThreadLocalStorage.getTenant()
+      ThreadLocalStorage.getTenant(),
+      ThreadLocalStorage.getSchema()
     );
 
     config.setScriptEngineResolver(new ScriptEngineResolver(new ScriptEngineManager()));
@@ -90,7 +91,7 @@ public class CamundaProcessEngineConfig implements OperatonProcessEngineConfigur
 
     final String schema = SchemaUtility.buildSchema(tenant, baseSchema);
 
-    LOG.debug("Injecting tenant '{}' and schema '{}' into thread local storage for thread '{}'.", tenant, schema, Thread.currentThread().threadId());
+    LOG.debug("Post-process engine, tenant '{}' and schema '{}' for thread '{}'.", tenant, schema, Thread.currentThread().threadId());
 
     ThreadLocalStorage.setSchema(schema);
     ThreadLocalStorage.setTenant(tenant);
