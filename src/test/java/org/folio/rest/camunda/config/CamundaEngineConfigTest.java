@@ -8,9 +8,13 @@ import static org.springframework.test.util.ReflectionTestUtils.getField;
 import static org.springframework.test.util.ReflectionTestUtils.setField;
 
 import org.folio.rest.camunda.resolver.ScriptEngineResolver;
+import org.folio.spring.tenant.config.JpaPropertiesHibernateConfig;
+import org.folio.spring.tenant.config.TenantConfig;
+import org.folio.spring.tenant.service.SchemaService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.operaton.bpm.engine.impl.cfg.ProcessEngineConfigurationImpl;
@@ -18,21 +22,30 @@ import org.operaton.bpm.engine.impl.cfg.ProcessEngineConfigurationImpl;
 @ExtendWith(MockitoExtension.class)
 class CamundaEngineConfigTest {
 
+  @Mock
+  private JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig;
+
+  @Mock
+  private SchemaService schemaService;
+
+  @Mock
+  private TenantConfig tenantConfig;
+
   @Spy
   ProcessEngineConfigurationImpl processEngineConfiguration;
 
-  CamundaEngineConfig camundaEngineConfig;
+  CamundaProcessEngineConfig camundaProcessEngineConfig;
 
   @BeforeEach
   void beforeEach() {
-    camundaEngineConfig = new CamundaEngineConfig();
+    camundaProcessEngineConfig = new CamundaProcessEngineConfig(jpaPropertiesHibernateConfig, schemaService, tenantConfig);
   }
 
   @Test
   void preInitSetsScriptEngineTest() {
     setField(processEngineConfiguration, "scriptEngineResolver", null);
 
-    camundaEngineConfig.preInit(processEngineConfiguration);
+    camundaProcessEngineConfig.preInit(processEngineConfiguration);
 
     verify(processEngineConfiguration, times(1)).setScriptEngineResolver(any(ScriptEngineResolver.class));
 
