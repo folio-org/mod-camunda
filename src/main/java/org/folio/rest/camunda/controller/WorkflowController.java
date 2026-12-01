@@ -4,7 +4,6 @@ import org.folio.rest.camunda.exception.ScriptTaskDeserializeCodeFailure;
 import org.folio.rest.camunda.exception.WorkflowAlreadyActiveException;
 import org.folio.rest.camunda.service.CamundaApiService;
 import org.folio.rest.workflow.model.Workflow;
-import org.folio.spring.tenant.annotation.TenantHeader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
@@ -19,22 +18,31 @@ public class WorkflowController {
 
   private static final Logger LOG = LoggerFactory.getLogger(WorkflowController.class);
 
-  private CamundaApiService camundaApiService;
+  private final CamundaApiService camundaApiService;
 
+  /**
+   * Initializer.
+   *
+   * @param camundaApiService The campunda API service.
+   */
   public WorkflowController(CamundaApiService camundaApiService) {
+
     this.camundaApiService = camundaApiService;
   }
 
   @PostMapping(value = "/activate", produces = { MediaType.APPLICATION_JSON_VALUE })
-  public Workflow activateWorkflow(@RequestBody Workflow workflow, @TenantHeader String tenant)
-      throws WorkflowAlreadyActiveException, ScriptTaskDeserializeCodeFailure {
+  public Workflow activateWorkflow(@RequestBody Workflow workflow) throws WorkflowAlreadyActiveException, ScriptTaskDeserializeCodeFailure {
+
     LOG.debug("Activating Workflow: {}", workflow == null ? null : workflow.getId());
-    return camundaApiService.deployWorkflow(workflow, tenant);
+
+    return camundaApiService.deployWorkflow(workflow);
   }
 
   @PostMapping(value = "/deactivate", produces = { MediaType.APPLICATION_JSON_VALUE })
   public Workflow deactivateWorkflow(@RequestBody Workflow workflow) {
+
     LOG.debug("Deactivating Workflow: {}", workflow == null ? null : workflow.getId());
+
     return camundaApiService.undeployWorkflow(workflow);
   }
 }

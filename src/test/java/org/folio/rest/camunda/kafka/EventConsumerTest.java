@@ -8,9 +8,13 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 
+import java.io.IOException;
+import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.stream.Stream;
 import org.folio.spring.messaging.model.Event;
+import org.folio.spring.tenant.config.JpaPropertiesHibernateConfig;
+import org.folio.spring.tenant.service.SchemaService;
 import org.folio.spring.tenant.storage.ThreadLocalStorage;
 import org.folio.spring.test.helper.MapperHelper;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,10 +37,10 @@ import tools.jackson.databind.json.JsonMapper;
 @ExtendWith(MockitoExtension.class)
 class EventConsumerTest {
 
-  private JsonMapper mapper;
+  @Mock
+  private JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig;
 
-  @MockitoBean
-  private RuntimeService runtimeService;
+  private JsonMapper mapper;
 
   @Mock
   private MessageCorrelationBuilder messageCorrelationBuilder;
@@ -44,18 +48,24 @@ class EventConsumerTest {
   @Mock
   private ProcessInstance processInstance;
 
+  @MockitoBean
+  private RuntimeService runtimeService;
+
+  @Mock
+  private SchemaService schemaService;
+
   private EventConsumer eventConsumer;
 
   @BeforeEach
   void beforeEach() {
     mapper = spy(MapperHelper.build());
-    eventConsumer = spy(new EventConsumer(runtimeService, mapper));
+    eventConsumer = spy(new EventConsumer(jpaPropertiesHibernateConfig, mapper, runtimeService, schemaService));
   }
 
   @ParameterizedTest
   @MethodSource("provideEventStream")
   @SuppressWarnings("unchecked")
-  void testReceive(Event event) {
+  void testReceive(Event event) throws IOException, SQLException {
     try (MockedStatic<ThreadLocalStorage> utility = mockStatic(ThreadLocalStorage.class)) {
       doReturn(processInstance).when(messageCorrelationBuilder).correlateStartMessage();
       doReturn(messageCorrelationBuilder).when(messageCorrelationBuilder).setVariables(anyMap());

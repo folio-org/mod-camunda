@@ -94,7 +94,7 @@ class CamundaApiServiceTest {
       utilityProcessEngines.when(ProcessEngines::getDefaultProcessEngine).thenReturn(processEngine);
       utilityBpmn.when(() -> Bpmn.validateModel(modelInstance)).thenAnswer(answer -> null);
 
-      Workflow result = camundaApiService.deployWorkflow(workflow, TENANT);
+      Workflow result = camundaApiService.deployWorkflow(workflow);
 
       assertNotNull(result);
       assertEquals(true, result.getActive());
@@ -116,13 +116,13 @@ class CamundaApiServiceTest {
 
       when(deploymentBuilder.deploy()).thenThrow(new NotValidException());
 
-      assertThrows(NotValidException.class, () -> camundaApiService.deployWorkflow(workflow, TENANT));
+      assertThrows(NotValidException.class, () -> camundaApiService.deployWorkflow(workflow));
     }
   }
 
   @Test
   void testDeployWorkflowMissingWOrkflowException() {
-    assertThrows(RequestMissingWorkflowException.class, () -> camundaApiService.deployWorkflow(null, TENANT));
+    assertThrows(RequestMissingWorkflowException.class, () -> camundaApiService.deployWorkflow(null));
   }
 
   @Test
@@ -134,7 +134,7 @@ class CamundaApiServiceTest {
   void testDeployWorkflowAlreadyActive() throws WorkflowAlreadyActiveException, ScriptTaskDeserializeCodeFailure {
     testDeployWorkflow();
 
-    assertThrows(WorkflowAlreadyActiveException.class, () -> camundaApiService.deployWorkflow(workflow, TENANT));
+    assertThrows(WorkflowAlreadyActiveException.class, () -> camundaApiService.deployWorkflow(workflow));
   }
 
   @Test

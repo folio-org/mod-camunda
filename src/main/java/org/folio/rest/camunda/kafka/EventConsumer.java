@@ -1,8 +1,15 @@
 package org.folio.rest.camunda.kafka;
 
+import java.io.IOException;
+import java.sql.SQLException;
 import java.util.Map;
 import org.folio.spring.messaging.model.Event;
+import org.folio.spring.tenant.config.JpaPropertiesHibernateConfig;
+import org.folio.spring.tenant.exception.InvalidTenantException;
+import org.folio.spring.tenant.exception.NoTenantException;
+import org.folio.spring.tenant.service.SchemaService;
 import org.folio.spring.tenant.storage.ThreadLocalStorage;
+import org.folio.spring.tenant.utility.SchemaUtility;
 import org.operaton.bpm.engine.RuntimeService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,15 +21,30 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 public class EventConsumer {
 
-  private static final Logger logger = LoggerFactory.getLogger(EventConsumer.class);
+  private static final Logger LOG = LoggerFactory.getLogger(EventConsumer.class);
 
-  private RuntimeService runtimeService;
+  private final JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig;
 
-  private JsonMapper mapper;
+  private final JsonMapper mapper;
 
-  public EventConsumer(RuntimeService runtimeService, JsonMapper mapper) {
-    this.runtimeService = runtimeService;
+  private final RuntimeService runtimeService;
+
+  private final SchemaService schemaService;
+
+  /**
+   * Initializer.
+   *
+   * @param jpaPropertiesHibernateConfig The JPA hibernate config.
+   * @param mapper                       The JSON mapper.
+   * @param runtimeService               The run time service.
+   * @param schemaService                The schema service.
+   */
+  public EventConsumer(JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig, JsonMapper mapper, RuntimeService runtimeService, SchemaService schemaService) {
+
+    this.jpaPropertiesHibernateConfig = jpaPropertiesHibernateConfig;
     this.mapper = mapper;
+    this.runtimeService = runtimeService;
+    this.schemaService = schemaService;
   }
 
   @KafkaListener(
@@ -32,23 +54,48 @@ public class EventConsumer {
     groupId = "${application.kafka.listener.events.group-id}",
     concurrency = "${application.kafka.listener.events.concurrency}"
   )
-  public void receive(Event event) {
-    logger.debug("Receive: {}, {}, {}", event.getMethod(), event.getPath(), event.getPayload());
-    logger.info("Event: {}, {}", event.getPathPattern(), event.getTriggerId());
+  public void receive(Event event) throws IOException, SQLException {
 
-    String tenant = event.getTenant();
+    final String tenant = event.getTenant();
+    final String baseSchema = jpaPropertiesHibernateConfig.getDefaultSchema();
+    final String schema = SchemaUtility.buildSchema(tenant, baseSchema);
+
+    LOG.debug("Receive: {}, {}, {}", event.getMethod(), event.getPath(), event.getPayload());
+    LOG.debug("Event: {}, {}, tenant '{}' and schema '{}' into thread local storage for thread '{}'.", event.getPathPattern(), event.getTriggerId(), tenant, schema, Thread.currentThread().threadId());
+
+    if (tenant == null) {
+      throw new NoTenantException("No tenant found in kafka event!");
+    }
+
+    if (tenant.isBlank()) {
+      throw new InvalidTenantException("Tenant in the kafka event is invalid, must contain more than just white space.");
+    }
 
     ThreadLocalStorage.setTenant(tenant);
+    ThreadLocalStorage.setSchema(tenant);
 
-    logger.info("Correlating message {}", event.getPathPattern());
-
-    Map<String, Object> variables = mapper.convertValue(event.getPayload(),
-        new TypeReference<Map<String, Object>>() {});
-
-    runtimeService.createMessageCorrelation(event.getPathPattern())
-      .tenantId(tenant)
-      .setVariables(variables)
-      .correlateStartMessage();
+    try {
+      try {
+        schemaService.ensureSchemaExists(schema);
+      } catch (SQLException e) {
+        LOG.error("Failed to ensure schema '{}' exists for tenant '{}' and thread '{}'.", schema, tenant, Thread.currentThread().threadId());
+  
+        throw e;
+      }
+  
+      LOG.debug("Correlating message {}", event.getPathPattern());
+  
+      final Map<String, Object> variables = mapper.convertValue(event.getPayload(),
+          new TypeReference<Map<String, Object>>() {});
+  
+      runtimeService.createMessageCorrelation(event.getPathPattern())
+        .tenantId(tenant)
+        .setVariables(variables)
+        .correlateStartMessage();
+    } finally {
+      ThreadLocalStorage.removeTenant();
+      ThreadLocalStorage.removeSchema();
+    }
   }
 
 }

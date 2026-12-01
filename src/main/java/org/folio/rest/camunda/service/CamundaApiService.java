@@ -6,6 +6,7 @@ import org.folio.rest.camunda.exception.WorkflowAlreadyActiveException;
 import org.folio.rest.camunda.listener.ScriptListener;
 import org.folio.rest.camunda.utility.LoggerStream;
 import org.folio.rest.workflow.model.Workflow;
+import org.folio.spring.tenant.storage.ThreadLocalStorage;
 import org.operaton.bpm.engine.AuthorizationException;
 import org.operaton.bpm.engine.ParseException;
 import org.operaton.bpm.engine.ProcessEngine;
@@ -24,11 +25,11 @@ import org.springframework.stereotype.Service;
 @Service
 public class CamundaApiService {
 
-  private static final Logger logger = LoggerFactory.getLogger(CamundaApiService.class);
+  private static final Logger LOG = LoggerFactory.getLogger(CamundaApiService.class);
 
-  private static final LoggerStream debugStream = new LoggerStream(logger, Level.DEBUG);
+  private static final LoggerStream LOG_STREAM = new LoggerStream(LOG, Level.DEBUG);
 
-  private BpmnModelFactory bpmnModelFactory;
+  private final BpmnModelFactory bpmnModelFactory;
 
   /**
    * Initializer.
@@ -40,7 +41,7 @@ public class CamundaApiService {
     this.bpmnModelFactory = bpmnModelFactory;
   }
 
-  public Workflow deployWorkflow(Workflow workflow, String tenant)
+  public Workflow deployWorkflow(Workflow workflow)
       throws WorkflowAlreadyActiveException, ScriptTaskDeserializeCodeFailure {
 
     if (workflow == null) {
@@ -51,31 +52,34 @@ public class CamundaApiService {
       throw new WorkflowAlreadyActiveException(workflow.getId());
     }
 
-    logger.info("Deploying BPMN Model for Workflow '{}' with ID '{}'.", workflow.getName(), workflow.getId());
+    final String tenant = ThreadLocalStorage.getTenant();
+    final String schema = ThreadLocalStorage.getSchema();
+
+    LOG.debug("Deploying BPMN Model for Workflow '{}' with ID '{}' for tenant '{}' and schema '{}'.", workflow.getName(), workflow.getId(), tenant, schema);
 
     BpmnModelInstance modelInstance = bpmnModelFactory.fromWorkflow(workflow);
 
     Bpmn.validateModel(modelInstance);
 
-    ProcessEngine processEngine = ProcessEngines.getDefaultProcessEngine();
-    RepositoryService repositoryService = processEngine.getRepositoryService();
+    final ProcessEngine processEngine = ProcessEngines.getDefaultProcessEngine();
+    final RepositoryService repositoryService = processEngine.getRepositoryService();
 
     processEngine.getProcessEngineConfiguration()
       .setClassLoader(ScriptListener.class.getClassLoader())
       .setJobExecutorDeploymentAware(true);
 
     try {
-      Deployment deployment = repositoryService.createDeployment().name(workflow.getName())
+      final Deployment deployment = repositoryService.createDeployment().name(workflow.getName())
         .addModelInstance(workflow.getName().replace(" ", "") + ".bpmn", modelInstance)
         .source("mod-workflow")
         .tenantId(tenant).deploy();
 
-      String deploymentId = deployment.getId();
+      final String deploymentId = deployment.getId();
 
       workflow.setActive(true);
       workflow.setDeploymentId(deploymentId);
     } catch (NotFoundException | NotValidException | ParseException | AuthorizationException e) {
-      Bpmn.writeModelToStream(debugStream, modelInstance);
+      Bpmn.writeModelToStream(LOG_STREAM, modelInstance);
 
       throw e;
     }
@@ -89,13 +93,17 @@ public class CamundaApiService {
       throw new RequestMissingWorkflowException("undeploy");
     }
 
-    if (Boolean.FALSE.equals(workflow.getActive())) {
-      return workflow;
-    }
+    final String tenant = ThreadLocalStorage.getTenant();
+    final String schema = ThreadLocalStorage.getSchema();
 
-    ProcessEngine processEngine = ProcessEngines.getDefaultProcessEngine();
-    RepositoryService repositoryService = processEngine.getRepositoryService();
-    repositoryService.deleteDeployment(workflow.getDeploymentId(), true);
+    LOG.debug("Undeploying BPMN Model for Workflow '{}' with ID '{}' for tenant '{}' and schema '{}'.", workflow.getName(), workflow.getId(), tenant, schema);
+
+    final ProcessEngine processEngine = ProcessEngines.getDefaultProcessEngine();
+    final RepositoryService repositoryService = processEngine.getRepositoryService();
+
+    repositoryService.getDeploymentResources(workflow.getDeploymentId()).forEach(deployment -> {
+      repositoryService.deleteDeployment(workflow.getDeploymentId(), true);
+    });
 
     workflow.setActive(false);
     workflow.setDeploymentId(null);

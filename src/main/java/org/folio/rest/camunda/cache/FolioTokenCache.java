@@ -27,7 +27,7 @@ import org.folio.rest.camunda.request.FolioLoginRequest;
 import org.folio.rest.camunda.response.FolioLoginResponse;
 import org.folio.rest.camunda.utility.ClockUtility;
 import org.folio.rest.camunda.utility.DateTimeUtility;
-import org.folio.spring.tenant.properties.TenantProperties;
+import org.folio.spring.tenant.config.TenantConfig;
 import org.operaton.bpm.engine.delegate.DelegateExecution;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -109,7 +109,7 @@ public class FolioTokenCache {
 
   private final JsonMapper mapper;
 
-  private final TenantProperties tenantProperties;
+  private final TenantConfig tenantConfig;
 
   /**
    * Class constructor.
@@ -123,7 +123,7 @@ public class FolioTokenCache {
    */
   public FolioTokenCache(
     ClockUtility clockUtility, FolioClient folioClient, FolioEnvConfig folioEnvConfig,
-    FolioGatewayConfig folioGatewayConfig, JsonMapper mapper, TenantProperties tenantProperties
+    FolioGatewayConfig folioGatewayConfig, JsonMapper mapper, TenantConfig tenantConfig
   ) {
 
     this.clockUtility = clockUtility;
@@ -131,7 +131,7 @@ public class FolioTokenCache {
     this.folioEnvConfig = folioEnvConfig;
     this.folioGatewayConfig = folioGatewayConfig;
     this.mapper = mapper;
-    this.tenantProperties = tenantProperties;
+    this.tenantConfig = tenantConfig;
   }
 
   /**
@@ -310,7 +310,7 @@ public class FolioTokenCache {
     String tenant = execution.getTenantId();
 
     if (tenant == null) {
-      tenant = tenantProperties.getDefaultTenant();
+      tenant = tenantConfig.getDefaultTenant();
     }
 
     return tenant == null ? "" : tenant;
@@ -345,7 +345,7 @@ public class FolioTokenCache {
         .postLogin(
           uri,
           Map.of(
-            tenantProperties.getHeaderName(),
+            tenantConfig.getHeaderName(),
             tenantId
           ),
           new FolioLoginRequest(

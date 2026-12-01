@@ -1,17 +1,25 @@
-package org.folio.rest.camunda.config;
+package org.folio.rest.camunda.init;
 
 import jakarta.annotation.PostConstruct;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.UUID;
+import org.folio.spring.tenant.config.TenantConfig;
 import org.folio.spring.tenant.hibernate.HibernateTenantInit;
-import org.folio.spring.tenant.properties.TenantProperties;
 import org.folio.spring.tenant.service.SqlTemplateService;
+import org.folio.spring.tenant.storage.ThreadLocalStorage;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+/**
+ * Initiailize camunda tenant.
+ */
 @Component
 public class CamundaTenantInit implements HibernateTenantInit {
+
+  private static final Logger LOG = LoggerFactory.getLogger(CamundaTenantInit.class);
 
   private static final String SCHEMA_IMPORT_TENANT = "import/tenant";
 
@@ -19,28 +27,41 @@ public class CamundaTenantInit implements HibernateTenantInit {
 
   private static String tenantHeaderName;
 
-  private SqlTemplateService sqlTemplateService;
+  private final SqlTemplateService sqlTemplateService;
 
-  private TenantProperties tenantProperties;
+  private final TenantConfig tenantConfig;
 
-  public CamundaTenantInit(SqlTemplateService sqlTemplateService, TenantProperties tenantProperties) {
+  /**
+   * Initializer.
+   *
+   * @param sqlTemplateService The SQL template service.
+   * @param tenantConfig       The tenant config.
+   */
+  public CamundaTenantInit(SqlTemplateService sqlTemplateService, TenantConfig tenantConfig) {
     this.sqlTemplateService = sqlTemplateService;
-    this.tenantProperties = tenantProperties;
+    this.tenantConfig = tenantConfig;
   }
 
+  /**
+   * Initialize the tenant header name using the configuration for static functions.
+   *
+   * The variable can only be initialized in a non static post-construct but the class variable must still be static.
+   */
   @SuppressWarnings("java:S2696") // SonarQube static assignment from non-static method.
   @PostConstruct
-  public void initializeStaticTenantHeader() {
-    tenantHeaderName = tenantProperties.getHeaderName();
+  public void postConstruct() {
+    tenantHeaderName = tenantConfig.getHeaderName();
   }
 
   @Override
   public void initialize(Connection connection, String tenant) throws SQLException {
-    UUID uuid = UUID.randomUUID();
-    String id = uuid.toString();
-    CamundaTenant camundaTenant = new CamundaTenant(id, 1, tenant);
+    final UUID uuid = UUID.randomUUID();
+    final String id = uuid.toString();
+    final CamundaTenant camundaTenant = new CamundaTenant(id, 1, tenant);
 
-    try (Statement statement = connection.createStatement()) {
+    LOG.debug("Initializing SQL using tenant '{}' and schema '{}' for thread '{}'.", tenant, ThreadLocalStorage.getSchema(), Thread.currentThread().threadId());
+
+    try (final Statement statement = connection.createStatement()) {
       statement.execute(sqlTemplateService.templateInitSql(SCHEMA_IMPORT_TENANT, TENANT_TEMPLATE_KEY, camundaTenant));
     }
   }
@@ -62,6 +83,9 @@ public class CamundaTenantInit implements HibernateTenantInit {
     return tenantHeaderName;
   }
 
+  /**
+   * The cammunda tenant.
+   */
   public class CamundaTenant {
 
     private final String id;

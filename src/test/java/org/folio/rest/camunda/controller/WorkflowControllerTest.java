@@ -40,7 +40,7 @@ import java.util.stream.Stream;
 import org.folio.rest.camunda.service.CamundaApiService;
 import org.folio.rest.workflow.model.Setup;
 import org.folio.rest.workflow.model.Workflow;
-import org.folio.spring.tenant.properties.TenantProperties;
+import org.folio.spring.tenant.config.TenantConfig;
 import org.folio.spring.test.helper.MapperHelper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -83,7 +83,7 @@ class WorkflowControllerTest {
   private CamundaApiService camundaApiService;
 
   @MockitoBean
-  private TenantProperties tenantProperties;
+  private TenantConfig tenantConfig;
 
   @BeforeEach
   void beforeEach() throws JacksonException {
@@ -106,7 +106,7 @@ class WorkflowControllerTest {
     workflow.setDeploymentId("deploymentId");
     workflow.setSetup(new Setup());
 
-    lenient().when(camundaApiService.deployWorkflow(any(), any())).thenReturn(workflow);
+    lenient().when(camundaApiService.deployWorkflow(any())).thenReturn(workflow);
 
     MockHttpServletRequestBuilder request = appendHeaders(post(PATH_ACTIVATE), headers, contentType, accept);
     request = appendParameters(request, parameters);
