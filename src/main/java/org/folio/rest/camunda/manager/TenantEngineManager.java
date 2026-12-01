@@ -9,6 +9,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import javax.sql.DataSource;
 import org.folio.spring.tenant.config.JpaPropertiesHibernateConfig;
 import org.folio.spring.tenant.config.SpringDataSourceConfig;
+import org.folio.spring.tenant.config.TenantConfig;
 import org.folio.spring.tenant.exception.InvalidTenantException;
 import org.folio.spring.tenant.exception.NoTenantException;
 import org.folio.spring.tenant.service.SchemaService;
@@ -17,6 +18,7 @@ import org.folio.spring.tenant.utility.SchemaUtility;
 import org.operaton.bpm.container.RuntimeContainerDelegate;
 import org.operaton.bpm.engine.ProcessEngine;
 import org.operaton.bpm.engine.ProcessEngineConfiguration;
+import org.operaton.bpm.engine.ProcessEngines;
 import org.operaton.bpm.engine.impl.cfg.StandaloneProcessEngineConfiguration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -38,18 +40,22 @@ public class TenantEngineManager {
 
   private final SpringDataSourceConfig springDataSourceConfig;
 
+  private final TenantConfig tenantConfig;
+
   /**
    * Initializer.
    *
    * @param jpaPropertiesHibernateConfig The JPA hibernate config.
    * @param schemaService                The schema service.
    * @param springDataSourceConfig       The Spring data source config.
+   * @param tenantConfig                 The tenant config.
    */
-  public TenantEngineManager(JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig, SchemaService schemaService, SpringDataSourceConfig springDataSourceConfig) {
+  public TenantEngineManager(JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig, SchemaService schemaService, SpringDataSourceConfig springDataSourceConfig, TenantConfig tenantConfig) {
 
     this.jpaPropertiesHibernateConfig = jpaPropertiesHibernateConfig;
     this.schemaService = schemaService;
     this.springDataSourceConfig = springDataSourceConfig;
+    this.tenantConfig = tenantConfig;
 
     engines = new ConcurrentHashMap<>();
   }
@@ -62,6 +68,11 @@ public class TenantEngineManager {
    * @return The engine.
    */
   public ProcessEngine getEngine(String tenant) {
+
+    if ("default".equals(tenant)) {
+      return ProcessEngines.getDefaultProcessEngine();
+    }
+
     return engines.computeIfAbsent(tenant, this::createEngine);
   }
 
@@ -118,7 +129,6 @@ public class TenantEngineManager {
     config.setDatabaseSchema(schema);
     config.setDatabaseTablePrefix(String.format("%s.", schema));
     config.setDatabaseSchemaUpdate(ProcessEngineConfiguration.DB_SCHEMA_UPDATE_TRUE);
-    //config.setJobExecutorActivate(false); // Manage job executors separately, if needed.
 
     final ProcessEngine engine = config.buildProcessEngine();
 

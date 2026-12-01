@@ -115,6 +115,11 @@ spring:
   # This is relative to the context path.
   jersey.application-path: camunda
 
+  ## Include error details.
+  #web:
+  #  error:
+  #    include-message: always
+
 operaton:
   # see: https://docs.operaton.org/docs/documentation/user-guide/spring-boot-integration/
   bpm:
@@ -127,9 +132,9 @@ operaton:
       session-cookie-path-enforcement: true
     auto-deployment-enabled: false
     database:
-      schema-name:
+      #schema-name: public
       schema-update: false
-      table-prefix:
+      #table-prefix: "public."
       type: postgres
     filter:
       create: All Tasks
