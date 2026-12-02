@@ -1,0 +1,80 @@
+package org.folio.rest.camunda.provisioner;
+
+import static org.folio.spring.tenant.utility.SchemaUtility.normalizeSchema;
+import static org.folio.spring.tenant.utility.SchemaUtility.validateSchema;
+
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import javax.sql.DataSource;
+import org.folio.rest.camunda.manager.TenantEngineManager;
+import org.folio.spring.tenant.config.JpaPropertiesHibernateConfig;
+import org.folio.spring.tenant.interfaces.TenantProvisioner;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationContext;
+
+/**
+ * Provide operaton-specific tenant provisioning.
+ */
+public class OperatonTenantProvisioner implements TenantProvisioner {
+
+  private static final Logger LOG = LoggerFactory.getLogger(OperatonTenantProvisioner.class);
+
+  private static final String QUERY_SELECT_SCHEMAS = "SELECT schema_name FROM information_schema.schemata WHERE schema_name ILIKE '%%%s'";
+
+  private final ApplicationContext applicationContext;
+
+  private final DataSource dataSource;
+
+  private final JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig;
+
+  private final TenantEngineManager tenantEngineManager;
+
+  OperatonTenantProvisioner(ApplicationContext applicationContext) {
+
+    this.applicationContext = applicationContext;
+
+    dataSource = this.applicationContext.getBean(DataSource.class);
+    jpaPropertiesHibernateConfig = this.applicationContext.getBean(JpaPropertiesHibernateConfig.class);
+    tenantEngineManager = this.applicationContext.getBean(TenantEngineManager.class);
+  }
+
+  @SuppressWarnings("java:S2077") // Suppress "Make sure using dynamically formatted SQL query is safe here" false positive because schema is validated using the SchemaUtility.
+  @Override
+  public void provision() throws SQLException {
+
+    final Connection connection = dataSource.getConnection();
+
+    final String baseSchema = jpaPropertiesHibernateConfig.getDefaultSchema();
+
+    if (baseSchema == null || baseSchema.trim().isEmpty()) {
+      throw new IllegalArgumentException("The base schema is not and must be defined, such as via DB_SCHEMA.");
+    }
+
+    final String schema = "_" + normalizeSchema(baseSchema);
+
+    validateSchema(schema);
+
+    final String query = String.format(QUERY_SELECT_SCHEMAS, schema);
+
+    LOG.debug("Searching database for existing schemas, using name '{}'.", schema);
+
+    try (final Statement statement = connection.createStatement()) {
+      if (statement.execute(query)) {
+        final ResultSet resultSet = statement.getResultSet();
+
+        while (resultSet.next()) {
+          final String foundSchema = resultSet.getString(1);
+
+          final String tenant = foundSchema.replaceFirst(String.format("%s$", schema), "");
+
+          // Build the engine.
+          tenantEngineManager.getEngine(tenant);
+        }
+      }
+    }
+  }
+
+}
