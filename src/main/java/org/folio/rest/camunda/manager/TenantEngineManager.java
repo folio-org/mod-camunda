@@ -18,7 +18,6 @@ import org.folio.spring.tenant.utility.SchemaUtility;
 import org.operaton.bpm.container.RuntimeContainerDelegate;
 import org.operaton.bpm.engine.ProcessEngine;
 import org.operaton.bpm.engine.ProcessEngineConfiguration;
-import org.operaton.bpm.engine.ProcessEngines;
 import org.operaton.bpm.engine.impl.cfg.StandaloneProcessEngineConfiguration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -69,11 +68,12 @@ public class TenantEngineManager {
    */
   public ProcessEngine getEngine(String tenant) {
 
-    if ("default".equals(tenant)) {
-      return ProcessEngines.getDefaultProcessEngine();
-    }
-
-    return engines.computeIfAbsent(tenant, this::createEngine);
+    return engines.computeIfAbsent(
+      "default".equals(tenant)
+        ? tenantConfig.getDefaultTenant()
+        : tenant,
+      this::createEngine
+    );
   }
 
   /**

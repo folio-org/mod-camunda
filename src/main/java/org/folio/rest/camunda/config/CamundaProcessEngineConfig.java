@@ -40,7 +40,6 @@ public class CamundaProcessEngineConfig implements OperatonProcessEngineConfigur
    * @parm  tenantConfig                 The tenant config.
    */
   public CamundaProcessEngineConfig(JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig, SchemaService schemaService, TenantConfig tenantConfig) {
-
     super();
 
     this.jpaPropertiesHibernateConfig = jpaPropertiesHibernateConfig;
@@ -52,11 +51,12 @@ public class CamundaProcessEngineConfig implements OperatonProcessEngineConfigur
   public void preInit(ProcessEngineConfigurationImpl config) {
 
     LOG.debug(
-      "Initializing engine with schema '{}' and schema update '{}'; thread local has tenant of '{}' and schema of '{}'.",
+      "Initializing engine with schema '{}' and schema update '{}'; thread local has tenant of '{}' and schema of '{}' and process engine name of '{}'.",
       config.getDatabaseSchema(),
       config.getDatabaseSchemaUpdate(),
       ThreadLocalStorage.getTenant(),
-      ThreadLocalStorage.getSchema()
+      ThreadLocalStorage.getSchema(),
+      config.getProcessEngineName()
     );
 
     config.setScriptEngineResolver(new ScriptEngineResolver(new ScriptEngineManager()));

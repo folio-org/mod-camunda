@@ -43,7 +43,6 @@ class TenantInjectionDelegateAspectTest {
     verify(execution).getTenantId();
 
     when(execution.getTenantId()).thenReturn(null);
-    when(tenantConfig.isForceTenant()).thenReturn(true);
     assertThrows(NoTenantException.class, () -> tenantInjectionDelegateAspect.beforeDelegateExecution(execution));
   }
 
@@ -55,7 +54,6 @@ class TenantInjectionDelegateAspectTest {
     verify(execution).getTenantId();
 
     when(execution.getTenantId()).thenReturn(null);
-    when(tenantConfig.isForceTenant()).thenReturn(true);
     assertThrows(NoTenantException.class, () -> tenantInjectionDelegateAspect.beforeExecutionListenerNotify(execution));
   }
 
@@ -67,7 +65,6 @@ class TenantInjectionDelegateAspectTest {
     verify(task).getTenantId();
 
     when(task.getTenantId()).thenReturn(null);
-    when(tenantConfig.isForceTenant()).thenReturn(true);
     assertThrows(NoTenantException.class, () -> tenantInjectionDelegateAspect.beforeTaskListenerNotify(task));
   }
 

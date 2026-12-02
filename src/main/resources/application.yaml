@@ -123,29 +123,35 @@ spring:
 operaton:
   # see: https://docs.operaton.org/docs/documentation/user-guide/spring-boot-integration/
   bpm:
-    webapp:
-      neo:
-        enabled: false
-        application-path: neo
-        index-redirect-enabled: false
-      application-path: ui
-      session-cookie-path-enforcement: true
-    auto-deployment-enabled: false
-    database:
-      #schema-name: public
-      schema-update: false
-      #table-prefix: "public."
-      type: postgres
-    filter:
-      create: All Tasks
     admin-user:
       id: admin
       password: admin
       first-name: Camunda
       last-name: Admin
       email: admin@localhost
+
     # authorization.enabled: true
+
+    auto-deployment-enabled: false
+
+    database:
+      #schema-name: public
+      schema-update: false
+      #table-prefix: "public."
+      type: postgres
+
+    filter:
+      create: All Tasks
+
     default-number-of-retries: 1
+
+    # see: https://docs.camunda.org/manual/7.20/user-guide/spring-boot-integration/configuration/#generic-properties
+    generic-properties:
+      properties:
+        enable-script-compilation: true
+        enable-script-engine-nashorn-compatibility: true
+        enable-fetch-script-engine-from-process-application: false
+
     job-execution:
       enabled: true
       backoff-decrease-threshold: 100
@@ -161,14 +167,17 @@ operaton:
       queue-capacity: 3
       wait-increase-factor: 2
       wait-time-in-millis: 15000
-    # see: https://docs.camunda.org/manual/7.20/user-guide/spring-boot-integration/configuration/#generic-properties
-    generic-properties:
-      properties:
-        enable-script-compilation: true
-        enable-script-engine-nashorn-compatibility: true
-        enable-fetch-script-engine-from-process-application: false
+
     metrics:
       enabled: false
+
+    webapp:
+      neo:
+        enabled: false
+        application-path: neo
+        index-redirect-enabled: false
+      application-path: ui
+      session-cookie-path-enforcement: true
 
    # Enable custom operaton health end point, see: https://docs.operaton.org/docs/documentation/reference/release-notes/2_1/#operaton-run--dedicated-health-endpoint .
    #run.health.rest-endpoint.enabled: true
@@ -243,6 +252,7 @@ tenant:
   initialize-default-tenant: true
 
   domain-packages:
+
   # https://github.com/camunda/camunda-bpm-platform/tree/master/engine/src/main/resources/org/camunda/bpm/engine/db/create
   # be sure to match datasource platform
   schema-scripts:
@@ -263,6 +273,11 @@ tenant:
   #  - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.case.history.sql
   #  - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.decision.engine.sql
   #  - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.decision.history.sql
+
+  # These paths are "startsWith" pattern matching paths.
+  tenantless-paths:
+    - /ui/
+    - /operaton
 
 okapi.url: ${OKAPI_URL:http://localhost:9130}
 
