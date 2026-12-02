@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.sql.SQLException;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.sql.DataSource;
+import org.folio.rest.camunda.listener.ScriptListener;
 import org.folio.spring.tenant.config.JpaPropertiesHibernateConfig;
 import org.folio.spring.tenant.config.SpringDataSourceConfig;
 import org.folio.spring.tenant.config.TenantConfig;
@@ -18,10 +19,12 @@ import org.folio.spring.tenant.utility.SchemaUtility;
 import org.operaton.bpm.container.RuntimeContainerDelegate;
 import org.operaton.bpm.engine.ProcessEngine;
 import org.operaton.bpm.engine.ProcessEngineConfiguration;
-import org.operaton.bpm.engine.impl.cfg.StandaloneProcessEngineConfiguration;
+import org.operaton.bpm.engine.spring.SpringProcessEngineConfiguration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
 
 /**
  * Provide dynamic tenant management.
@@ -30,6 +33,8 @@ import org.springframework.stereotype.Component;
 public class TenantEngineManager {
 
   private static final Logger LOG = LoggerFactory.getLogger(TenantEngineManager.class);
+
+  private final ApplicationContext applicationContext;
 
   private final ConcurrentHashMap<String, ProcessEngine> engines;
 
@@ -41,20 +46,30 @@ public class TenantEngineManager {
 
   private final TenantConfig tenantConfig;
 
+  private final PlatformTransactionManager transactionManager;
+
   /**
    * Initializer.
    *
+   * @param applicationContext           The application context.
    * @param jpaPropertiesHibernateConfig The JPA hibernate config.
    * @param schemaService                The schema service.
    * @param springDataSourceConfig       The Spring data source config.
    * @param tenantConfig                 The tenant config.
+   * @param transactionManager           The transaction manager.
    */
-  public TenantEngineManager(JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig, SchemaService schemaService, SpringDataSourceConfig springDataSourceConfig, TenantConfig tenantConfig) {
+  public TenantEngineManager(
+    ApplicationContext applicationContext, JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig,
+    SchemaService schemaService, SpringDataSourceConfig springDataSourceConfig, TenantConfig tenantConfig,
+    PlatformTransactionManager transactionManager
+  ) {
 
+    this.applicationContext = applicationContext;
     this.jpaPropertiesHibernateConfig = jpaPropertiesHibernateConfig;
     this.schemaService = schemaService;
     this.springDataSourceConfig = springDataSourceConfig;
     this.tenantConfig = tenantConfig;
+    this.transactionManager = transactionManager;
 
     engines = new ConcurrentHashMap<>();
   }
@@ -123,12 +138,17 @@ public class TenantEngineManager {
 
     final DataSource tenantDataSource = new HikariDataSource(hikariConfig);
 
-    final StandaloneProcessEngineConfiguration config = new StandaloneProcessEngineConfiguration();
-    config.setProcessEngineName(tenant);
+    final SpringProcessEngineConfiguration config = new SpringProcessEngineConfiguration();
+    config.setApplicationContext(applicationContext);
+    config.setClassLoader(ScriptListener.class.getClassLoader());
     config.setDataSource(tenantDataSource);
     config.setDatabaseSchema(schema);
     config.setDatabaseTablePrefix(String.format("%s.", schema));
     config.setDatabaseSchemaUpdate(ProcessEngineConfiguration.DB_SCHEMA_UPDATE_TRUE);
+    config.setJobExecutorActivate(true); // Required to ensure cron jobs works.
+    config.setJobExecutorDeploymentAware(true);
+    config.setProcessEngineName(tenant);
+    config.setTransactionManager(transactionManager);
 
     final ProcessEngine engine = config.buildProcessEngine();
 

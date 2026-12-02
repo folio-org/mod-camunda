@@ -71,7 +71,8 @@ public class CamundaApiService {
 
     processEngine.getProcessEngineConfiguration()
       .setClassLoader(ScriptListener.class.getClassLoader())
-      .setJobExecutorDeploymentAware(true);
+      .setJobExecutorDeploymentAware(true)
+      .setJobExecutorActivate(true);
 
     try {
       final Deployment deployment = repositoryService.createDeployment().name(workflow.getName())
