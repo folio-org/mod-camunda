@@ -18,9 +18,15 @@ import org.folio.spring.tenant.service.SchemaService;
 import org.folio.spring.tenant.storage.ThreadLocalStorage;
 import org.folio.spring.tenant.utility.SchemaUtility;
 import org.operaton.bpm.container.RuntimeContainerDelegate;
+import org.operaton.bpm.engine.AuthorizationService;
 import org.operaton.bpm.engine.IdentityService;
 import org.operaton.bpm.engine.ProcessEngine;
 import org.operaton.bpm.engine.ProcessEngineConfiguration;
+import org.operaton.bpm.engine.authorization.Authorization;
+import org.operaton.bpm.engine.authorization.Permissions;
+import org.operaton.bpm.engine.authorization.Resource;
+import org.operaton.bpm.engine.authorization.Resources;
+import org.operaton.bpm.engine.identity.Group;
 import org.operaton.bpm.engine.identity.User;
 import org.operaton.bpm.engine.spring.SpringExpressionManager;
 import org.operaton.bpm.engine.spring.SpringProcessEngineConfiguration;
@@ -32,11 +38,16 @@ import org.springframework.transaction.PlatformTransactionManager;
 
 /**
  * Provide dynamic tenant management.
+ *
+ * TODO: RuntimeContainerDelegate.INSTANCE.get().unregisterProcessEngine(engine.getName());
+ * The engine should be unregistered on tenant delete.
  */
 @Component
 public class TenantEngineManager {
 
   private static final Logger LOG = LoggerFactory.getLogger(TenantEngineManager.class);
+
+  private static final String OPERATON_GROUP = "operaton-admin";
 
   private final ApplicationContext applicationContext;
 
@@ -161,9 +172,9 @@ public class TenantEngineManager {
 
     final ProcessEngine engine = config.buildProcessEngine();
 
-    processAdminAccount(engine);
-
     RuntimeContainerDelegate.INSTANCE.get().registerProcessEngine(engine);
+
+    processAdminAccount(engine);
 
     return engine;
   }
@@ -178,17 +189,43 @@ public class TenantEngineManager {
    */
   private void processAdminAccount(ProcessEngine engine) {
 
-    IdentityService identityService = engine.getIdentityService();
+    final IdentityService identityService = engine.getIdentityService();
 
     final String id = operatonBpmAdminUserConfig.getId();
+    final boolean missingGroup = identityService.createGroupQuery().groupId(OPERATON_GROUP).count() == 0;
+    final boolean missingUser = identityService.createUserQuery().userId(id).count() == 0;
 
-    if (identityService.createUserQuery().userId(id).count() == 0) {
-        User admin = identityService.newUser(id);
-        admin.setPassword(operatonBpmAdminUserConfig.getPassword());
-        admin.setFirstName(operatonBpmAdminUserConfig.getFirstName());
-        admin.setLastName(operatonBpmAdminUserConfig.getLastName());
-        admin.setEmail(operatonBpmAdminUserConfig.getEmail());
-        identityService.saveUser(admin);
+    if (missingGroup) {
+      final Group adminGroup = identityService.newGroup(OPERATON_GROUP);
+      adminGroup.setName("Administrators");
+      adminGroup.setType("security-role");
+
+      identityService.saveGroup(adminGroup);
+    }
+
+    if (missingUser) {
+      final User admin = identityService.newUser(id);
+      admin.setPassword(operatonBpmAdminUserConfig.getPassword());
+      admin.setFirstName(operatonBpmAdminUserConfig.getFirstName());
+      admin.setLastName(operatonBpmAdminUserConfig.getLastName());
+      admin.setEmail(operatonBpmAdminUserConfig.getEmail());
+
+      identityService.saveUser(admin);
+    }
+
+    if (missingGroup || missingUser) {
+      identityService.createMembership(id, OPERATON_GROUP);
+
+      final AuthorizationService authorizationService = engine.getAuthorizationService();
+      for (final Resource resource : Resources.values()) {
+        final Authorization auth = authorizationService.createNewAuthorization(Authorization.AUTH_TYPE_GRANT);
+        auth.setGroupId(OPERATON_GROUP);
+        auth.setResource(resource);
+        auth.setResourceId(Authorization.ANY);
+        auth.addPermission(Permissions.ALL);
+
+        authorizationService.saveAuthorization(auth);
+      }
     }
   }
 
