@@ -11,6 +11,7 @@ import javax.sql.DataSource;
 import org.folio.rest.camunda.manager.TenantEngineManager;
 import org.folio.spring.tenant.config.JpaPropertiesHibernateConfig;
 import org.folio.spring.tenant.interfaces.TenantProvisioner;
+import org.folio.spring.tenant.service.SchemaService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationContext;
@@ -30,6 +31,8 @@ public class OperatonTenantProvisioner implements TenantProvisioner {
 
   private final JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig;
 
+  private final SchemaService schemaService;
+
   private final TenantEngineManager tenantEngineManager;
 
   OperatonTenantProvisioner(ApplicationContext applicationContext) {
@@ -38,6 +41,7 @@ public class OperatonTenantProvisioner implements TenantProvisioner {
 
     dataSource = this.applicationContext.getBean(DataSource.class);
     jpaPropertiesHibernateConfig = this.applicationContext.getBean(JpaPropertiesHibernateConfig.class);
+    schemaService = this.applicationContext.getBean(SchemaService.class);
     tenantEngineManager = this.applicationContext.getBean(TenantEngineManager.class);
   }
 
@@ -69,6 +73,8 @@ public class OperatonTenantProvisioner implements TenantProvisioner {
           final String foundSchema = resultSet.getString(1);
 
           final String tenant = foundSchema.replaceFirst(String.format("%s$", schema), "");
+
+          schemaService.initializeTenantSchema(tenant, foundSchema);
 
           // Build the engine.
           tenantEngineManager.getEngine(tenant);

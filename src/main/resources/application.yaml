@@ -247,9 +247,9 @@ tenant:
   force-tenant: false
   default-tenant: diku
 
-  # When this and initialize-default-tenant are true, then if the database already exists, then it will be dropped and re-initialized.
-  recreate-default-tenant: false
-  initialize-default-tenant: true
+  # When recreate-tenants and initialize-tenants are true, then if the database already exists, then it will be dropped and re-initialized.
+  recreate-tenants: false
+  initialize-tenants: true
 
   domain-packages:
 
