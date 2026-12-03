@@ -19,6 +19,8 @@ import org.folio.spring.tenant.utility.SchemaUtility;
 import org.operaton.bpm.container.RuntimeContainerDelegate;
 import org.operaton.bpm.engine.ProcessEngine;
 import org.operaton.bpm.engine.ProcessEngineConfiguration;
+import org.operaton.bpm.engine.impl.cfg.ProcessEngineConfigurationImpl;
+import org.operaton.bpm.engine.spring.SpringExpressionManager;
 import org.operaton.bpm.engine.spring.SpringProcessEngineConfiguration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -145,8 +147,9 @@ public class TenantEngineManager {
     config.setDatabaseSchema(schema);
     config.setDatabaseTablePrefix(String.format("%s.", schema));
     config.setDatabaseSchemaUpdate(ProcessEngineConfiguration.DB_SCHEMA_UPDATE_TRUE);
+    config.setExpressionManager(new SpringExpressionManager(applicationContext, config.getBeans()));
     config.setJobExecutorActivate(true); // Required to ensure cron jobs works.
-    config.setJobExecutorDeploymentAware(true);
+    config.setJobExecutorDeploymentAware(false); // Require to be false to ensure jobs get picked up between restarts.
     config.setProcessEngineName(tenant);
     config.setTransactionManager(transactionManager);
 

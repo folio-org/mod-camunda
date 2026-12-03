@@ -135,9 +135,9 @@ operaton:
     auto-deployment-enabled: false
 
     database:
-      #schema-name: public
-      schema-update: false
-      #table-prefix: "public."
+      #schema-name: # Must not be set.
+      schema-update: false # Must be false.
+      #table-prefix: # Must not be set.
       type: postgres
 
     filter:
@@ -153,7 +153,7 @@ operaton:
         enable-fetch-script-engine-from-process-application: false
 
     job-execution:
-      enabled: true
+      enabled: false # Must be false. The TenantEngineManager handles setting up engines with job execution.
       backoff-decrease-threshold: 100
       backoff-time-in-millis: 0
       core-pool-size: 3
