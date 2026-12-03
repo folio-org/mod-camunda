@@ -10,6 +10,8 @@ import java.sql.Statement;
 import javax.sql.DataSource;
 import org.folio.rest.camunda.manager.TenantEngineManager;
 import org.folio.spring.tenant.config.JpaPropertiesHibernateConfig;
+import org.folio.spring.tenant.config.TenantConfig;
+import org.folio.spring.tenant.enums.SchemaState;
 import org.folio.spring.tenant.interfaces.TenantProvisioner;
 import org.folio.spring.tenant.service.SchemaService;
 import org.slf4j.Logger;
@@ -33,6 +35,8 @@ public class OperatonTenantProvisioner implements TenantProvisioner {
 
   private final SchemaService schemaService;
 
+  private final TenantConfig tenantConfig;
+
   private final TenantEngineManager tenantEngineManager;
 
   /**
@@ -47,6 +51,7 @@ public class OperatonTenantProvisioner implements TenantProvisioner {
     dataSource = this.applicationContext.getBean(DataSource.class);
     jpaPropertiesHibernateConfig = this.applicationContext.getBean(JpaPropertiesHibernateConfig.class);
     schemaService = this.applicationContext.getBean(SchemaService.class);
+    tenantConfig = this.applicationContext.getBean(TenantConfig.class);
     tenantEngineManager = this.applicationContext.getBean(TenantEngineManager.class);
   }
 
@@ -79,13 +84,39 @@ public class OperatonTenantProvisioner implements TenantProvisioner {
 
           final String tenant = foundSchema.replaceFirst(String.format("%s$", schema), "");
 
-          schemaService.initializeTenantSchema(tenant, foundSchema);
+          if (tenantConfig.getInitializeTenants()) {
+            schemaService.initializeTenantSchema(tenant, foundSchema);
+          } else {
+            schemaService.setTenantSchemaState(
+              tenant,
+              schemaService.schemaExists(connection, schema)
+                ? SchemaState.EXISTS
+                : SchemaState.NONE
+              );
+          }
 
           // Build the engine.
           tenantEngineManager.getEngine(tenant);
         }
       }
     }
+  }
+
+  @Override
+  public void createTenant(Connection connection, String tenant, String schema) throws SQLException {
+
+    schemaService.initializeTenantSchema(tenant, schema);
+
+    // Build the engine.
+    tenantEngineManager.getEngine(tenant);
+  }
+
+  @Override
+  public void deleteTenant(Connection connection, String tenant, String schema) throws SQLException {
+
+    tenantEngineManager.deleteEngine(tenant);
+    schemaService.dropSchema(connection, schema);
+    schemaService.deleteTenentSchemaState(tenant);
   }
 
 }

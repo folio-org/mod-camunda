@@ -5,6 +5,9 @@ import com.zaxxer.hikari.HikariDataSource;
 import jakarta.annotation.PreDestroy;
 import java.io.IOException;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.sql.DataSource;
 import org.folio.rest.camunda.config.OperatonBpmAdminUserConfig;
@@ -22,14 +25,20 @@ import org.operaton.bpm.engine.AuthorizationService;
 import org.operaton.bpm.engine.IdentityService;
 import org.operaton.bpm.engine.ProcessEngine;
 import org.operaton.bpm.engine.ProcessEngineConfiguration;
+import org.operaton.bpm.engine.ProcessEngines;
 import org.operaton.bpm.engine.authorization.Authorization;
 import org.operaton.bpm.engine.authorization.Permissions;
 import org.operaton.bpm.engine.authorization.Resource;
 import org.operaton.bpm.engine.authorization.Resources;
 import org.operaton.bpm.engine.identity.Group;
 import org.operaton.bpm.engine.identity.User;
+import org.operaton.bpm.engine.impl.cfg.ProcessEnginePlugin;
 import org.operaton.bpm.engine.spring.SpringExpressionManager;
 import org.operaton.bpm.engine.spring.SpringProcessEngineConfiguration;
+import org.operaton.bpm.spring.boot.starter.spin.OperatonJacksonFormatConfiguratorJSR310;
+import org.operaton.bpm.spring.boot.starter.spin.OperatonJacksonFormatConfiguratorJdk8;
+import org.operaton.bpm.spring.boot.starter.spin.OperatonJacksonFormatConfiguratorParameterNames;
+import org.operaton.bpm.spring.boot.starter.spin.SpringBootSpinProcessEnginePlugin;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationContext;
@@ -38,9 +47,6 @@ import org.springframework.transaction.PlatformTransactionManager;
 
 /**
  * Provide dynamic tenant management.
- *
- * TODO: RuntimeContainerDelegate.INSTANCE.get().unregisterProcessEngine(engine.getName());
- * The engine should be unregistered on tenant delete.
  */
 @Component
 public class TenantEngineManager {
@@ -53,9 +59,15 @@ public class TenantEngineManager {
 
   private final ConcurrentHashMap<String, ProcessEngine> engines;
 
+  private final OperatonJacksonFormatConfiguratorJdk8 jdk8Configurator;
+
   private final JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig;
 
+  private final OperatonJacksonFormatConfiguratorJSR310 jsr310Configurator;
+
   private final OperatonBpmAdminUserConfig operatonBpmAdminUserConfig;
+
+  private final OperatonJacksonFormatConfiguratorParameterNames parameterNamesConfigurator;
 
   private final SchemaService schemaService;
 
@@ -69,7 +81,9 @@ public class TenantEngineManager {
    * Initializer.
    *
    * @param applicationContext           The application context.
+   * @param jdk8Configurator             The JDK8 configurer.
    * @param jpaPropertiesHibernateConfig The JPA hibernate config.
+   * @param jsr310Configurator           The JSR 310 configurer.
    * @param operatonBpmAdminUserConfig   The Operaton BPM admin user config.
    * @param schemaService                The schema service.
    * @param springDataSourceConfig       The Spring data source config.
@@ -77,14 +91,19 @@ public class TenantEngineManager {
    * @param transactionManager           The transaction manager.
    */
   public TenantEngineManager(
-    ApplicationContext applicationContext, JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig,
-    OperatonBpmAdminUserConfig operatonBpmAdminUserConfig, SchemaService schemaService, SpringDataSourceConfig springDataSourceConfig,
-    TenantConfig tenantConfig, PlatformTransactionManager transactionManager
+    ApplicationContext applicationContext, OperatonJacksonFormatConfiguratorJdk8 jdk8Configurator,
+    JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig, OperatonJacksonFormatConfiguratorJSR310 jsr310Configurator,
+    OperatonBpmAdminUserConfig operatonBpmAdminUserConfig, OperatonJacksonFormatConfiguratorParameterNames parameterNamesConfigurator,
+    SchemaService schemaService, SpringDataSourceConfig springDataSourceConfig, TenantConfig tenantConfig,
+    PlatformTransactionManager transactionManager
   ) {
 
     this.applicationContext = applicationContext;
+    this.jdk8Configurator = jdk8Configurator;
     this.jpaPropertiesHibernateConfig = jpaPropertiesHibernateConfig;
+    this.jsr310Configurator = jsr310Configurator;
     this.operatonBpmAdminUserConfig = operatonBpmAdminUserConfig;
+    this.parameterNamesConfigurator = parameterNamesConfigurator;
     this.schemaService = schemaService;
     this.springDataSourceConfig = springDataSourceConfig;
     this.tenantConfig = tenantConfig;
@@ -94,8 +113,28 @@ public class TenantEngineManager {
   }
 
   /**
+   * Delete the engine, if it exists.
+   *
+   * @param tenant The tenant name.
+   */
+  public void deleteEngine(String tenant) {
+
+    final RuntimeContainerDelegate rcd = RuntimeContainerDelegate.INSTANCE.get();
+
+    engines.computeIfPresent(tenant, (key, engine)-> {
+      rcd.unregisterProcessEngine(engine);
+      ProcessEngines.unregister(engine);
+      engine.close();
+
+      return null;
+    });
+  }
+
+  /**
    * Get the engine.
-   * 
+   *
+   * This automatically builds the engine if it does not exist.
+   *
    * @param tenant The tenant name.
    *
    * @return The engine.
@@ -169,6 +208,16 @@ public class TenantEngineManager {
     config.setJobExecutorDeploymentAware(false); // Require to be false to ensure jobs get picked up between restarts.
     config.setProcessEngineName(tenant);
     config.setTransactionManager(transactionManager);
+
+    // All plugins must be manually added here, see: https://docs.operaton.org/docs/documentation/user-guide/process-engine/process-engine-plugins/ .
+    final List<ProcessEnginePlugin> plugins = new ArrayList<>();
+    plugins.add(new SpringBootSpinProcessEnginePlugin(
+      Optional.ofNullable(jsr310Configurator),
+      Optional.ofNullable(parameterNamesConfigurator),
+      Optional.ofNullable(jdk8Configurator)
+    ));
+
+    config.setProcessEnginePlugins(plugins);
 
     final ProcessEngine engine = config.buildProcessEngine();
 
