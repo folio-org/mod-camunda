@@ -35,6 +35,11 @@ public class OperatonTenantProvisioner implements TenantProvisioner {
 
   private final TenantEngineManager tenantEngineManager;
 
+  /**
+   * Initializer.
+   *
+   * @param applicationContext The application context.
+   */
   OperatonTenantProvisioner(ApplicationContext applicationContext) {
 
     this.applicationContext = applicationContext;

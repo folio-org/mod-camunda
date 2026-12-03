@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.sql.SQLException;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.sql.DataSource;
+import org.folio.rest.camunda.config.OperatonBpmAdminUserConfig;
 import org.folio.rest.camunda.listener.ScriptListener;
 import org.folio.spring.tenant.config.JpaPropertiesHibernateConfig;
 import org.folio.spring.tenant.config.SpringDataSourceConfig;
@@ -17,9 +18,10 @@ import org.folio.spring.tenant.service.SchemaService;
 import org.folio.spring.tenant.storage.ThreadLocalStorage;
 import org.folio.spring.tenant.utility.SchemaUtility;
 import org.operaton.bpm.container.RuntimeContainerDelegate;
+import org.operaton.bpm.engine.IdentityService;
 import org.operaton.bpm.engine.ProcessEngine;
 import org.operaton.bpm.engine.ProcessEngineConfiguration;
-import org.operaton.bpm.engine.impl.cfg.ProcessEngineConfigurationImpl;
+import org.operaton.bpm.engine.identity.User;
 import org.operaton.bpm.engine.spring.SpringExpressionManager;
 import org.operaton.bpm.engine.spring.SpringProcessEngineConfiguration;
 import org.slf4j.Logger;
@@ -42,6 +44,8 @@ public class TenantEngineManager {
 
   private final JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig;
 
+  private final OperatonBpmAdminUserConfig operatonBpmAdminUserConfig;
+
   private final SchemaService schemaService;
 
   private final SpringDataSourceConfig springDataSourceConfig;
@@ -55,6 +59,7 @@ public class TenantEngineManager {
    *
    * @param applicationContext           The application context.
    * @param jpaPropertiesHibernateConfig The JPA hibernate config.
+   * @param operatonBpmAdminUserConfig   The Operaton BPM admin user config.
    * @param schemaService                The schema service.
    * @param springDataSourceConfig       The Spring data source config.
    * @param tenantConfig                 The tenant config.
@@ -62,12 +67,13 @@ public class TenantEngineManager {
    */
   public TenantEngineManager(
     ApplicationContext applicationContext, JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig,
-    SchemaService schemaService, SpringDataSourceConfig springDataSourceConfig, TenantConfig tenantConfig,
-    PlatformTransactionManager transactionManager
+    OperatonBpmAdminUserConfig operatonBpmAdminUserConfig, SchemaService schemaService, SpringDataSourceConfig springDataSourceConfig,
+    TenantConfig tenantConfig, PlatformTransactionManager transactionManager
   ) {
 
     this.applicationContext = applicationContext;
     this.jpaPropertiesHibernateConfig = jpaPropertiesHibernateConfig;
+    this.operatonBpmAdminUserConfig = operatonBpmAdminUserConfig;
     this.schemaService = schemaService;
     this.springDataSourceConfig = springDataSourceConfig;
     this.tenantConfig = tenantConfig;
@@ -155,9 +161,35 @@ public class TenantEngineManager {
 
     final ProcessEngine engine = config.buildProcessEngine();
 
+    processAdminAccount(engine);
+
     RuntimeContainerDelegate.INSTANCE.get().registerProcessEngine(engine);
 
     return engine;
+  }
+
+  /**
+   * Process the admin account for the engine, adding it if necessary.
+   *
+   * This prevents the UI from prompting for admin for each tenant.
+   * Each tenant engine should now have the same admin account.
+   *
+   * @param engine The built process engine.
+   */
+  private void processAdminAccount(ProcessEngine engine) {
+
+    IdentityService identityService = engine.getIdentityService();
+
+    final String id = operatonBpmAdminUserConfig.getId();
+
+    if (identityService.createUserQuery().userId(id).count() == 0) {
+        User admin = identityService.newUser(id);
+        admin.setPassword(operatonBpmAdminUserConfig.getPassword());
+        admin.setFirstName(operatonBpmAdminUserConfig.getFirstName());
+        admin.setLastName(operatonBpmAdminUserConfig.getLastName());
+        admin.setEmail(operatonBpmAdminUserConfig.getEmail());
+        identityService.saveUser(admin);
+    }
   }
 
   @PreDestroy

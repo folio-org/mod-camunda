@@ -25,9 +25,9 @@ public class SetupDelegate extends AbstractDelegate {
   private static final String TIMESTAMP = "timestamp";
   private static final String TENANT_ID = "tenantId";
 
-  private ScriptEngineService scriptEngineService;
+  private final ScriptEngineService scriptEngineService;
 
-  private FolioEnvConfig folioEnvConfig;
+  private final FolioEnvConfig folioEnvConfig;
 
   private Expression initialContext;
 
@@ -35,9 +35,13 @@ public class SetupDelegate extends AbstractDelegate {
 
   /**
    * Initializer.
+   *
+   * @param mapper              The JSON mapper.
+   * @param runtimeService      The run time service.
+   * @param folioEnvConfig      The FOLIO env config.
+   * @param scriptEngineService The script engine service.
    */
   public SetupDelegate(JsonMapper mapper, RuntimeService runtimeService, FolioEnvConfig folioEnvConfig, ScriptEngineService scriptEngineService) {
-
     super(mapper, runtimeService);
 
     this.folioEnvConfig = folioEnvConfig;

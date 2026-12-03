@@ -126,7 +126,7 @@ operaton:
     admin-user:
       id: admin
       password: admin
-      first-name: Camunda
+      first-name: Operaton
       last-name: Admin
       email: admin@localhost
 
