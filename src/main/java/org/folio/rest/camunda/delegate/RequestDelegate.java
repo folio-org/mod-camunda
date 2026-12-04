@@ -54,7 +54,7 @@ public class RequestDelegate extends AbstractWorkflowIODelegate {
   @Value("${okapi.url}")
   protected String okapiUrl;
 
-  protected HttpService httpService;
+  protected final HttpService httpService;
 
   protected Expression request;
 

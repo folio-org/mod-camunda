@@ -3,7 +3,6 @@ package org.folio.rest.camunda.service;
 import org.folio.rest.camunda.exception.RequestMissingWorkflowException;
 import org.folio.rest.camunda.exception.ScriptTaskDeserializeCodeFailure;
 import org.folio.rest.camunda.exception.WorkflowAlreadyActiveException;
-import org.folio.rest.camunda.listener.ScriptListener;
 import org.folio.rest.camunda.manager.TenantEngineManager;
 import org.folio.rest.camunda.utility.LoggerStream;
 import org.folio.rest.workflow.model.Workflow;
@@ -68,11 +67,6 @@ public class CamundaApiService {
 
     final ProcessEngine processEngine = tenantEngineManager.getEngine(tenant);
     final RepositoryService repositoryService = processEngine.getRepositoryService();
-
-    processEngine.getProcessEngineConfiguration()
-      .setClassLoader(ScriptListener.class.getClassLoader())
-      .setJobExecutorDeploymentAware(true)
-      .setJobExecutorActivate(true);
 
     try {
       final Deployment deployment = repositoryService.createDeployment().name(workflow.getName())

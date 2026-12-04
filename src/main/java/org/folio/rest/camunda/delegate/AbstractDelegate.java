@@ -16,9 +16,9 @@ public abstract class AbstractDelegate implements JavaDelegate {
 
   private final Logger log;
 
-  protected JsonMapper mapper;
+  protected final JsonMapper mapper;
 
-  protected RuntimeService runtimeService;
+  protected final RuntimeService runtimeService;
 
   /**
    * Initializer.

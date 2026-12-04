@@ -32,6 +32,7 @@ import org.operaton.bpm.engine.authorization.Resources;
 import org.operaton.bpm.engine.identity.Group;
 import org.operaton.bpm.engine.identity.User;
 import org.operaton.bpm.engine.impl.cfg.ProcessEnginePlugin;
+import org.operaton.bpm.engine.impl.persistence.StrongUuidGenerator;
 import org.operaton.bpm.engine.spring.SpringExpressionManager;
 import org.operaton.bpm.engine.spring.SpringProcessEngineConfiguration;
 import org.operaton.bpm.spring.boot.starter.spin.OperatonJacksonFormatConfiguratorJSR310;
@@ -203,6 +204,7 @@ public class TenantEngineManager {
     config.setDatabaseTablePrefix(String.format("%s.", schema));
     config.setDatabaseSchemaUpdate(ProcessEngineConfiguration.DB_SCHEMA_UPDATE_TRUE);
     config.setExpressionManager(new SpringExpressionManager(applicationContext, config.getBeans()));
+    config.setIdGenerator(new StrongUuidGenerator());
     config.setJobExecutorActivate(true); // Required to ensure cron jobs works.
     config.setJobExecutorDeploymentAware(false); // Require to be false to ensure jobs get picked up between restarts.
     config.setProcessEngineName(tenant);
