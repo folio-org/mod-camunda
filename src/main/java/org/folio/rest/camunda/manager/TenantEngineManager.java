@@ -11,7 +11,6 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.sql.DataSource;
 import org.folio.rest.camunda.config.OperatonBpmAdminUserConfig;
-import org.folio.rest.camunda.listener.ScriptListener;
 import org.folio.spring.tenant.config.JpaPropertiesHibernateConfig;
 import org.folio.spring.tenant.config.SpringDataSourceConfig;
 import org.folio.spring.tenant.config.TenantConfig;
@@ -198,7 +197,7 @@ public class TenantEngineManager {
 
     final SpringProcessEngineConfiguration config = new SpringProcessEngineConfiguration();
     config.setApplicationContext(applicationContext);
-    config.setClassLoader(ScriptListener.class.getClassLoader());
+    config.setClassLoader(TenantEngineManager.class.getClassLoader());
     config.setDataSource(tenantDataSource);
     config.setDatabaseSchema(schema);
     config.setDatabaseTablePrefix(String.format("%s.", schema));

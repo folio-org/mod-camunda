@@ -59,44 +59,44 @@ public class OperatonTenantProvisioner implements TenantProvisioner {
   @Override
   public void provision() throws SQLException {
 
-    final Connection connection = dataSource.getConnection();
+    try (final Connection connection = dataSource.getConnection()) {
+      final String baseSchema = jpaPropertiesHibernateConfig.getDefaultSchema();
 
-    final String baseSchema = jpaPropertiesHibernateConfig.getDefaultSchema();
+      if (baseSchema == null || baseSchema.trim().isEmpty()) {
+        throw new IllegalArgumentException("The base schema is not and must be defined, such as via DB_SCHEMA.");
+      }
 
-    if (baseSchema == null || baseSchema.trim().isEmpty()) {
-      throw new IllegalArgumentException("The base schema is not and must be defined, such as via DB_SCHEMA.");
-    }
+      final String schema = "_" + normalizeSchema(baseSchema);
 
-    final String schema = "_" + normalizeSchema(baseSchema);
+      validateSchema(schema);
 
-    validateSchema(schema);
+      final String query = String.format(QUERY_SELECT_SCHEMAS, schema);
 
-    final String query = String.format(QUERY_SELECT_SCHEMAS, schema);
+      LOG.debug("Searching database for existing schemas, using name '{}'.", schema);
 
-    LOG.debug("Searching database for existing schemas, using name '{}'.", schema);
+      try (final Statement statement = connection.createStatement()) {
+        if (statement.execute(query)) {
+          final ResultSet resultSet = statement.getResultSet();
 
-    try (final Statement statement = connection.createStatement()) {
-      if (statement.execute(query)) {
-        final ResultSet resultSet = statement.getResultSet();
+          while (resultSet.next()) {
+            final String foundSchema = resultSet.getString(1);
 
-        while (resultSet.next()) {
-          final String foundSchema = resultSet.getString(1);
+            final String tenant = foundSchema.replaceFirst(String.format("%s$", schema), "");
 
-          final String tenant = foundSchema.replaceFirst(String.format("%s$", schema), "");
+            if (tenantConfig.getInitializeTenants()) {
+              schemaService.initializeTenantSchema(tenant, foundSchema);
+            } else {
+              schemaService.setTenantSchemaState(
+                tenant,
+                schemaService.schemaExists(connection, schema)
+                  ? SchemaState.EXISTS
+                  : SchemaState.NONE
+                );
+            }
 
-          if (tenantConfig.getInitializeTenants()) {
-            schemaService.initializeTenantSchema(tenant, foundSchema);
-          } else {
-            schemaService.setTenantSchemaState(
-              tenant,
-              schemaService.schemaExists(connection, schema)
-                ? SchemaState.EXISTS
-                : SchemaState.NONE
-              );
+            // Build the engine.
+            tenantEngineManager.getEngine(tenant);
           }
-
-          // Build the engine.
-          tenantEngineManager.getEngine(tenant);
         }
       }
     }
