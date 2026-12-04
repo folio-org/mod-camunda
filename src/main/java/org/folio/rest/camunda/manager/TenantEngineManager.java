@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.sql.DataSource;
-import org.folio.rest.camunda.config.OperatonBpmAdminUserConfig;
 import org.folio.spring.tenant.config.JpaPropertiesHibernateConfig;
 import org.folio.spring.tenant.config.SpringDataSourceConfig;
 import org.folio.spring.tenant.config.TenantConfig;
@@ -32,9 +31,12 @@ import org.operaton.bpm.engine.authorization.Resources;
 import org.operaton.bpm.engine.identity.Group;
 import org.operaton.bpm.engine.identity.User;
 import org.operaton.bpm.engine.impl.cfg.ProcessEnginePlugin;
+import org.operaton.bpm.engine.impl.jobexecutor.CallerRunsRejectedJobsHandler;
 import org.operaton.bpm.engine.impl.persistence.StrongUuidGenerator;
 import org.operaton.bpm.engine.spring.SpringExpressionManager;
 import org.operaton.bpm.engine.spring.SpringProcessEngineConfiguration;
+import org.operaton.bpm.engine.spring.components.jobexecutor.SpringJobExecutor;
+import org.operaton.bpm.spring.boot.starter.property.OperatonBpmProperties;
 import org.operaton.bpm.spring.boot.starter.spin.OperatonJacksonFormatConfiguratorJSR310;
 import org.operaton.bpm.spring.boot.starter.spin.OperatonJacksonFormatConfiguratorJdk8;
 import org.operaton.bpm.spring.boot.starter.spin.OperatonJacksonFormatConfiguratorParameterNames;
@@ -42,6 +44,7 @@ import org.operaton.bpm.spring.boot.starter.spin.SpringBootSpinProcessEnginePlug
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationContext;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 
@@ -65,7 +68,7 @@ public class TenantEngineManager {
 
   private final OperatonJacksonFormatConfiguratorJSR310 jsr310Configurator;
 
-  private final OperatonBpmAdminUserConfig operatonBpmAdminUserConfig;
+  private final OperatonBpmProperties operatonBpmProperties;
 
   private final OperatonJacksonFormatConfiguratorParameterNames parameterNamesConfigurator;
 
@@ -84,7 +87,7 @@ public class TenantEngineManager {
    * @param jdk8Configurator             The JDK8 configurer.
    * @param jpaPropertiesHibernateConfig The JPA hibernate config.
    * @param jsr310Configurator           The JSR 310 configurer.
-   * @param operatonBpmAdminUserConfig   The Operaton BPM admin user config.
+   * @param operatonBpmProperties        The Operaton BPM properties.
    * @param schemaService                The schema service.
    * @param springDataSourceConfig       The Spring data source config.
    * @param tenantConfig                 The tenant config.
@@ -93,16 +96,16 @@ public class TenantEngineManager {
   public TenantEngineManager(
     ApplicationContext applicationContext, OperatonJacksonFormatConfiguratorJdk8 jdk8Configurator,
     JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig, OperatonJacksonFormatConfiguratorJSR310 jsr310Configurator,
-    OperatonBpmAdminUserConfig operatonBpmAdminUserConfig, OperatonJacksonFormatConfiguratorParameterNames parameterNamesConfigurator,
-    SchemaService schemaService, SpringDataSourceConfig springDataSourceConfig, TenantConfig tenantConfig,
-    PlatformTransactionManager transactionManager
+    OperatonBpmProperties operatonBpmProperties, OperatonJacksonFormatConfiguratorParameterNames parameterNamesConfigurator,
+    SchemaService schemaService, SpringDataSourceConfig springDataSourceConfig,
+    TenantConfig tenantConfig, PlatformTransactionManager transactionManager
   ) {
 
     this.applicationContext = applicationContext;
     this.jdk8Configurator = jdk8Configurator;
     this.jpaPropertiesHibernateConfig = jpaPropertiesHibernateConfig;
     this.jsr310Configurator = jsr310Configurator;
-    this.operatonBpmAdminUserConfig = operatonBpmAdminUserConfig;
+    this.operatonBpmProperties = operatonBpmProperties;
     this.parameterNamesConfigurator = parameterNamesConfigurator;
     this.schemaService = schemaService;
     this.springDataSourceConfig = springDataSourceConfig;
@@ -196,6 +199,26 @@ public class TenantEngineManager {
 
     final DataSource tenantDataSource = new HikariDataSource(hikariConfig);
 
+    // Dedicated thread pool for each tenant.
+    final ThreadPoolTaskExecutor taskExecutor = new ThreadPoolTaskExecutor();
+    taskExecutor.setCorePoolSize(operatonBpmProperties.getJobExecution().getCorePoolSize());
+    taskExecutor.setMaxPoolSize(operatonBpmProperties.getJobExecution().getMaxPoolSize());
+    taskExecutor.setQueueCapacity(operatonBpmProperties.getJobExecution().getQueueCapacity());
+    taskExecutor.setThreadNamePrefix(String.format("%s_job_", tenant));
+    taskExecutor.initialize();
+
+    final SpringJobExecutor springJobExecutor = new SpringJobExecutor();
+    springJobExecutor.setBackoffTimeInMillis(operatonBpmProperties.getJobExecution().getBackoffTimeInMillis());
+    springJobExecutor.setBackoffDecreaseThreshold(operatonBpmProperties.getJobExecution().getBackoffDecreaseThreshold());
+    springJobExecutor.setLockTimeInMillis(operatonBpmProperties.getJobExecution().getLockTimeInMillis());
+    springJobExecutor.setMaxBackoff(operatonBpmProperties.getJobExecution().getMaxBackoff());
+    springJobExecutor.setMaxJobsPerAcquisition(operatonBpmProperties.getJobExecution().getMaxJobsPerAcquisition());
+    springJobExecutor.setMaxWait(operatonBpmProperties.getJobExecution().getMaxWait());
+    springJobExecutor.setRejectedJobsHandler(new CallerRunsRejectedJobsHandler());
+    springJobExecutor.setTaskExecutor(taskExecutor);
+    springJobExecutor.setWaitIncreaseFactor(operatonBpmProperties.getJobExecution().getWaitIncreaseFactor());
+    springJobExecutor.setWaitTimeInMillis(operatonBpmProperties.getJobExecution().getWaitTimeInMillis());
+
     final SpringProcessEngineConfiguration config = new SpringProcessEngineConfiguration();
     config.setApplicationContext(applicationContext);
     config.setClassLoader(TenantEngineManager.class.getClassLoader());
@@ -205,6 +228,7 @@ public class TenantEngineManager {
     config.setDatabaseSchemaUpdate(ProcessEngineConfiguration.DB_SCHEMA_UPDATE_TRUE);
     config.setExpressionManager(new SpringExpressionManager(applicationContext, config.getBeans()));
     config.setIdGenerator(new StrongUuidGenerator());
+    config.setJobExecutor(springJobExecutor);
     config.setJobExecutorActivate(true); // Required to ensure cron jobs works.
     config.setJobExecutorDeploymentAware(false); // Require to be false to ensure jobs get picked up between restarts.
     config.setProcessEngineName(tenant);
@@ -241,7 +265,7 @@ public class TenantEngineManager {
 
     final IdentityService identityService = engine.getIdentityService();
 
-    final String id = operatonBpmAdminUserConfig.getId();
+    final String id = operatonBpmProperties.getAdminUser().getId();
     final boolean missingGroup = identityService.createGroupQuery().groupId(OPERATON_GROUP).count() == 0;
     final boolean missingUser = identityService.createUserQuery().userId(id).count() == 0;
 
@@ -255,10 +279,10 @@ public class TenantEngineManager {
 
     if (missingUser) {
       final User admin = identityService.newUser(id);
-      admin.setPassword(operatonBpmAdminUserConfig.getPassword());
-      admin.setFirstName(operatonBpmAdminUserConfig.getFirstName());
-      admin.setLastName(operatonBpmAdminUserConfig.getLastName());
-      admin.setEmail(operatonBpmAdminUserConfig.getEmail());
+      admin.setPassword(operatonBpmProperties.getAdminUser().getPassword());
+      admin.setFirstName(operatonBpmProperties.getAdminUser().getFirstName());
+      admin.setLastName(operatonBpmProperties.getAdminUser().getLastName());
+      admin.setEmail(operatonBpmProperties.getAdminUser().getEmail());
 
       identityService.saveUser(admin);
     }

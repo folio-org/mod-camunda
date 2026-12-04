@@ -156,12 +156,12 @@ operaton:
       enabled: false # Must be false. The TenantEngineManager handles setting up engines with job execution.
       backoff-decrease-threshold: 100
       backoff-time-in-millis: 0
-      core-pool-size: 3
+      core-pool-size: 5
       deployment-aware: false
       keep-alive-seconds: 0
       lock-time-in-millis: 3600000
       max-backoff: 0
-      max-jobs-per-acquisition: 3
+      max-jobs-per-acquisition: 30
       max-pool-size: 10
       max-wait: 60000
       queue-capacity: 3
