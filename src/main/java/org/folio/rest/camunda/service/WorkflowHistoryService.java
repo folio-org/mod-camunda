@@ -4,10 +4,10 @@ import java.util.List;
 import org.folio.rest.camunda.manager.TenantEngineManager;
 import org.folio.spring.tenant.storage.ThreadLocalStorage;
 import org.operaton.bpm.engine.ProcessEngine;
-import org.operaton.bpm.engine.history.HistoricIncidentQuery;
 import org.operaton.bpm.engine.history.HistoricProcessInstanceQuery;
-import org.operaton.bpm.engine.rest.dto.history.HistoricIncidentDto;
 import org.operaton.bpm.engine.rest.dto.history.HistoricProcessInstanceDto;
+import org.operaton.bpm.engine.rest.dto.runtime.IncidentDto;
+import org.operaton.bpm.engine.runtime.IncidentQuery;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -81,6 +81,11 @@ public class WorkflowHistoryService {
    * Sort by incident state.
    */
   public static final String SORT_BY_INCIDENT_STATE = "incidentState";
+
+  /**
+   * Sort by incident time stamp.
+   */
+  public static final String SORT_BY_INCIDENT_TIME_STAMP = "incidentTimestamp";
 
   /**
    * Sort by incident type.
@@ -159,12 +164,12 @@ public class WorkflowHistoryService {
    *
    * @return The resulting list of DTOs.
    */
-  public List<HistoricProcessInstanceDto> getHistory(String processDefinitionId, String sortBy, String sortOrder) {
+  public List<HistoricProcessInstanceDto> getHistoryByProcessDefinition(String processDefinitionId, String sortBy, String sortOrder) {
 
     final String tenant = ThreadLocalStorage.getTenant();
     final ProcessEngine engine = tenantEngineManager.getEngine(tenant);
 
-    LOG.debug("Fetching history for tenant '{}' and process definition '{}'.", tenant, processDefinitionId);
+    LOG.debug("Fetching history for tenant '{}', process definition '{}', sortBy '{}', and sortOrder '{}'.", tenant, processDefinitionId, sortBy, sortOrder);
 
     HistoricProcessInstanceQuery query = engine.getHistoryService()
       .createHistoricProcessInstanceQuery()
@@ -206,23 +211,44 @@ public class WorkflowHistoryService {
   }
 
   /**
-   * Get the history for the given process instance.
+   * Get the incident history for the given process instance.
    *
    * @param processInstanceId The process instance ID.
    * @param sortBy            The sort by.
    * @param sortOrder         The sort order.
    * @return
    */
-  public List<HistoricIncidentDto> getIncidents(String processInstanceId, String sortBy, String sortOrder) {
+  public List<IncidentDto> getIncidentsByProcessInstance(String processInstanceId, String sortBy, String sortOrder) {
 
     final String tenant = ThreadLocalStorage.getTenant();
     final ProcessEngine engine = tenantEngineManager.getEngine(tenant);
 
-    LOG.debug("Fetching incidents for tenant '{}' and process instance '{}'.", tenant, processInstanceId);
+    LOG.debug("Fetching run time incidents for tenant '{}', process instance '{}', sortBy '{}', and sortOrder '{}'.", tenant, processInstanceId, sortBy, sortOrder);
 
-    HistoricIncidentQuery query = engine.getHistoryService()
-      .createHistoricIncidentQuery()
+    IncidentQuery query = engine.getRuntimeService()
+      .createIncidentQuery()
       .processInstanceId(processInstanceId);
+
+    query = configureIncidentQuery(processInstanceId, sortBy, sortOrder, query);
+
+    return query
+      .list()
+      .stream()
+      .map(IncidentDto::fromIncident)
+      .toList();
+  }
+
+  /**
+   * Configure the runtime incidents query for the given process instance.
+   *
+   * @param processInstanceId The process instance ID.
+   * @param sortBy            The sort by.
+   * @param sortOrder         The sort order.
+   * @param query             The incident query.
+   *
+   * @return The configured query.
+   */
+  public IncidentQuery configureIncidentQuery(String processInstanceId, String sortBy, String sortOrder, IncidentQuery query) {
 
     if (SORT_BY_ACTIVITY_ID.equalsIgnoreCase(sortBy)) {
       query = query.orderByActivityId();
@@ -230,26 +256,18 @@ public class WorkflowHistoryService {
       query = query.orderByCauseIncidentId();
     } else if (SORT_BY_CONFIGURATION.equalsIgnoreCase(sortBy)) {
       query = query.orderByConfiguration();
-    } else if (SORT_BY_CREATE_TIME.equalsIgnoreCase(sortBy)) {
-      query = query.orderByCreateTime();
-    } else if (SORT_BY_END_TIME.equalsIgnoreCase(sortBy)) {
-      query = query.orderByEndTime();
     } else if (SORT_BY_EXECUTION_ID.equalsIgnoreCase(sortBy)) {
       query = query.orderByExecutionId();
-    } else if (SORT_BY_HISTORY_CONFIGURATION.equalsIgnoreCase(sortBy)) {
-      query = query.orderByHistoryConfiguration();
     } else if (SORT_BY_INCIDENT_ID.equalsIgnoreCase(sortBy)) {
       query = query.orderByIncidentId();
     } else if (SORT_BY_INCIDENT_MESSAGE.equalsIgnoreCase(sortBy)) {
       query = query.orderByIncidentMessage();
-    } else if (SORT_BY_INCIDENT_STATE.equalsIgnoreCase(sortBy)) {
-      query = query.orderByIncidentState();
+    } else if (SORT_BY_INCIDENT_TIME_STAMP.equalsIgnoreCase(sortBy)) {
+      query = query.orderByIncidentTimestamp();
     } else if (SORT_BY_INCIDENT_TYPE.equalsIgnoreCase(sortBy)) {
       query = query.orderByIncidentType();
     } else if (SORT_BY_PROCESS_DEFINITION_ID.equalsIgnoreCase(sortBy)) {
       query = query.orderByProcessDefinitionId();
-    } else if (SORT_BY_PROCESS_DEFINITION_KEY.equalsIgnoreCase(sortBy)) {
-      query = query.orderByProcessDefinitionKey();
     } else if (SORT_BY_PROCESS_INSTANCE_ID.equalsIgnoreCase(sortBy)) {
       query = query.orderByProcessInstanceId();
     } else if (SORT_BY_ROOT_CAUSE_INCIDENT_ID.equalsIgnoreCase(sortBy)) {
@@ -264,11 +282,7 @@ public class WorkflowHistoryService {
       query = query.desc();
     }
 
-    return query
-      .list()
-      .stream()
-      .map(HistoricIncidentDto::fromHistoricIncident)
-      .toList();
+    return query;
   }
 
 }

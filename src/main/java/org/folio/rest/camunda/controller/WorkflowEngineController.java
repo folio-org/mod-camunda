@@ -18,16 +18,16 @@ public class WorkflowEngineController {
 
   private static final Logger LOG = LoggerFactory.getLogger(WorkflowEngineController.class);
 
-  private final WorkflowEngineService camundaApiService;
+  private final WorkflowEngineService workflowEngineService;
 
   /**
    * Initializer.
    *
-   * @param camundaApiService The campunda API service.
+   * @param workflowEngineService The workflow engine service.
    */
-  public WorkflowEngineController(WorkflowEngineService camundaApiService) {
+  public WorkflowEngineController(WorkflowEngineService workflowEngineService) {
 
-    this.camundaApiService = camundaApiService;
+    this.workflowEngineService = workflowEngineService;
   }
 
   @PostMapping(value = "/activate", produces = { MediaType.APPLICATION_JSON_VALUE })
@@ -35,7 +35,7 @@ public class WorkflowEngineController {
 
     LOG.debug("Activating Workflow: {}", workflow == null ? null : workflow.getId());
 
-    return camundaApiService.deployWorkflow(workflow);
+    return workflowEngineService.deployWorkflow(workflow);
   }
 
   @PostMapping(value = "/deactivate", produces = { MediaType.APPLICATION_JSON_VALUE })
@@ -43,6 +43,6 @@ public class WorkflowEngineController {
 
     LOG.debug("Deactivating Workflow: {}", workflow == null ? null : workflow.getId());
 
-    return camundaApiService.undeployWorkflow(workflow);
+    return workflowEngineService.undeployWorkflow(workflow);
   }
 }

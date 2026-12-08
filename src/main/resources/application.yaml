@@ -21,7 +21,7 @@ logging:
 server:
   port: 8081
   servlet:
-    context-path: /
+    context-path: /camunda/
 
 spring:
   application.name: mod-camunda
@@ -111,9 +111,9 @@ spring:
     mode: TEXT
     suffix: .sql
 
-  # Set this to `camunda` to allow the admin ui (see `operaton.bpm.webapp.application-path`) along side the module descriptor paths.
+  # Set this to some path other than camunda to avoid conflicts and effectively disable.
   # This is relative to the context path.
-  jersey.application-path: camunda
+  jersey.application-path: engine-rest
 
   ## Include error details.
   #web:
@@ -240,8 +240,6 @@ folio:
         name: folioRefreshTokenExpire
         type: literal
 
-  sql.schema: ${DB_SCHEMA:diku_mod_camunda}
-
 tenant:
   header-name: X-Okapi-Tenant
   force-tenant: false
@@ -276,8 +274,8 @@ tenant:
 
   # These paths are "startsWith" pattern matching paths.
   tenantless-paths:
-    - /ui/
-    - /operaton
+    - /camunda/ui/
+    - /camunda/operaton
 
 okapi.url: ${OKAPI_URL:http://localhost:9130}
 

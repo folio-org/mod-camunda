@@ -48,7 +48,7 @@ public class ProcessDefinitionService {
     final String tenant = ThreadLocalStorage.getTenant();
     final ProcessEngine engine = tenantEngineManager.getEngine(tenant);
 
-    LOG.debug("Fetching process definition for tenant '{}', deployment ID '{}', versionTag '{}' with max results of {}.", tenant, deploymentId, versionTag, maxResults);
+    LOG.debug("Fetching process definition for tenant '{}', deployment ID '{}', versionTag '{}', and max results of {}.", tenant, deploymentId, versionTag, maxResults);
 
     ProcessDefinitionQuery query = engine.getRepositoryService()
       .createProcessDefinitionQuery()
