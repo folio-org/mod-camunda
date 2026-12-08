@@ -37,7 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.lang.reflect.Method;
 import java.util.stream.Stream;
-import org.folio.rest.camunda.service.CamundaApiService;
+import org.folio.rest.camunda.service.WorkflowEngineService;
 import org.folio.rest.workflow.model.Setup;
 import org.folio.rest.workflow.model.Workflow;
 import org.folio.spring.tenant.config.TenantConfig;
@@ -62,9 +62,9 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
-@WebMvcTest(WorkflowController.class)
+@WebMvcTest(WorkflowEngineController.class)
 @ExtendWith(MockitoExtension.class)
-class WorkflowControllerTest {
+class WorkflowEngineControllerTest {
 
   private static final String PATH = "/workflow-engine/workflows";
 
@@ -77,10 +77,10 @@ class WorkflowControllerTest {
   protected JsonMapper mapper;
 
   @Autowired
-  private WorkflowController workflowController;
+  private WorkflowEngineController workflowController;
 
   @MockitoBean
-  private CamundaApiService camundaApiService;
+  private WorkflowEngineService camundaApiService;
 
   @MockitoBean
   private TenantConfig tenantConfig;

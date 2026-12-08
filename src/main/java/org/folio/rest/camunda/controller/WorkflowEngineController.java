@@ -2,7 +2,7 @@ package org.folio.rest.camunda.controller;
 
 import org.folio.rest.camunda.exception.ScriptTaskDeserializeCodeFailure;
 import org.folio.rest.camunda.exception.WorkflowAlreadyActiveException;
-import org.folio.rest.camunda.service.CamundaApiService;
+import org.folio.rest.camunda.service.WorkflowEngineService;
 import org.folio.rest.workflow.model.Workflow;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,18 +14,18 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/workflow-engine/workflows")
-public class WorkflowController {
+public class WorkflowEngineController {
 
-  private static final Logger LOG = LoggerFactory.getLogger(WorkflowController.class);
+  private static final Logger LOG = LoggerFactory.getLogger(WorkflowEngineController.class);
 
-  private final CamundaApiService camundaApiService;
+  private final WorkflowEngineService camundaApiService;
 
   /**
    * Initializer.
    *
    * @param camundaApiService The campunda API service.
    */
-  public WorkflowController(CamundaApiService camundaApiService) {
+  public WorkflowEngineController(WorkflowEngineService camundaApiService) {
 
     this.camundaApiService = camundaApiService;
   }

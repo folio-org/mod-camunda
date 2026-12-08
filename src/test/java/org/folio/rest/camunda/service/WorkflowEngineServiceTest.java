@@ -35,7 +35,7 @@ import org.operaton.bpm.model.bpmn.Bpmn;
 import org.operaton.bpm.model.bpmn.BpmnModelInstance;
 
 @ExtendWith(MockitoExtension.class)
-class CamundaApiServiceTest {
+class WorkflowEngineServiceTest {
 
   private static final String TENANT = "testTenant";
 
@@ -43,7 +43,7 @@ class CamundaApiServiceTest {
   private BpmnModelFactory bpmnModelFactory;
 
   @InjectMocks
-  private CamundaApiService camundaApiService;
+  private WorkflowEngineService camundaApiService;
 
   @Mock
   private BpmnModelInstance modelInstance;

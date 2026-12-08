@@ -22,10 +22,13 @@ import org.slf4j.LoggerFactory;
 import org.slf4j.event.Level;
 import org.springframework.stereotype.Service;
 
+/**
+ * Provide workflow-engine functionality.
+ */
 @Service
-public class CamundaApiService {
+public class WorkflowEngineService {
 
-  private static final Logger LOG = LoggerFactory.getLogger(CamundaApiService.class);
+  private static final Logger LOG = LoggerFactory.getLogger(WorkflowEngineService.class);
 
   private static final LoggerStream LOG_STREAM = new LoggerStream(LOG, Level.DEBUG);
 
@@ -39,7 +42,7 @@ public class CamundaApiService {
    * @param bpmnModelFactory    The model factory.
    * @param tenantEngineManager The tenant engine manager.
    */
-  public CamundaApiService(BpmnModelFactory bpmnModelFactory, TenantEngineManager tenantEngineManager) {
+  public WorkflowEngineService(BpmnModelFactory bpmnModelFactory, TenantEngineManager tenantEngineManager) {
 
     this.bpmnModelFactory = bpmnModelFactory;
     this.tenantEngineManager = tenantEngineManager;
