@@ -5,8 +5,8 @@ import static org.folio.rest.camunda.service.WorkflowHistoryService.SORT_ORDER_A
 
 import java.util.List;
 import org.folio.rest.camunda.service.WorkflowHistoryService;
-import org.operaton.bpm.engine.history.HistoricIncident;
-import org.operaton.bpm.engine.history.HistoricProcessInstance;
+import org.operaton.bpm.engine.rest.dto.history.HistoricIncidentDto;
+import org.operaton.bpm.engine.rest.dto.history.HistoricProcessInstanceDto;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -22,15 +22,14 @@ public class HistoryController {
   /**
    * Initializer.
    *
-   * @param tenantEngineManager The tenant engine manager.
+   * @param historyService The history service.
    */
   public HistoryController(WorkflowHistoryService historyService) {
-
     this.historyService = historyService;
   }
 
   @GetMapping(value = "/process-instance", produces = { MediaType.APPLICATION_JSON_VALUE })
-  public List<HistoricProcessInstance> getHistory(
+  public List<HistoricProcessInstanceDto> getHistory(
     @RequestParam String processDefinitionId,
     @RequestParam(defaultValue = SORT_BY_START_TIME) String sortBy,
     @RequestParam(defaultValue = SORT_ORDER_ASC) String sortOrder
@@ -39,7 +38,7 @@ public class HistoryController {
   }
 
   @GetMapping(value = "/incident", produces = { MediaType.APPLICATION_JSON_VALUE })
-  public List<HistoricIncident> getIncidents(
+  public List<HistoricIncidentDto> getIncidents(
     @RequestParam String processInstanceId,
     @RequestParam(defaultValue = SORT_BY_START_TIME) String sortBy,
     @RequestParam(defaultValue = SORT_ORDER_ASC) String sortOrder

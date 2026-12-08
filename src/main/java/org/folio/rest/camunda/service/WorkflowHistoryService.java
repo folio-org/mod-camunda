@@ -4,16 +4,18 @@ import java.util.List;
 import org.folio.rest.camunda.manager.TenantEngineManager;
 import org.folio.spring.tenant.storage.ThreadLocalStorage;
 import org.operaton.bpm.engine.ProcessEngine;
-import org.operaton.bpm.engine.history.HistoricIncident;
 import org.operaton.bpm.engine.history.HistoricIncidentQuery;
-import org.operaton.bpm.engine.history.HistoricProcessInstance;
 import org.operaton.bpm.engine.history.HistoricProcessInstanceQuery;
+import org.operaton.bpm.engine.rest.dto.history.HistoricIncidentDto;
+import org.operaton.bpm.engine.rest.dto.history.HistoricProcessInstanceDto;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /**
  * Provide the history functionality.
+ *
+ * This is named "WorkflowHistoryService" due to a conflict with "HistoryService" bean provided by Operaton.
  */
 @Service
 public class WorkflowHistoryService {
@@ -154,9 +156,10 @@ public class WorkflowHistoryService {
    * @param processDefinitionId The process definition ID.
    * @param sortBy              The sort by.
    * @param sortOrder           The sort order.
-   * @return
+   *
+   * @return The resulting list of DTOs.
    */
-  public List<HistoricProcessInstance> getHistory(String processDefinitionId, String sortBy, String sortOrder) {
+  public List<HistoricProcessInstanceDto> getHistory(String processDefinitionId, String sortBy, String sortOrder) {
 
     final String tenant = ThreadLocalStorage.getTenant();
     final ProcessEngine engine = tenantEngineManager.getEngine(tenant);
@@ -195,7 +198,11 @@ public class WorkflowHistoryService {
       query = query.desc();
     }
 
-    return query.list();
+    return query
+      .list()
+      .stream()
+      .map(HistoricProcessInstanceDto::fromHistoricProcessInstance)
+      .toList();
   }
 
   /**
@@ -206,7 +213,7 @@ public class WorkflowHistoryService {
    * @param sortOrder         The sort order.
    * @return
    */
-  public List<HistoricIncident> getIncidents(String processInstanceId, String sortBy, String sortOrder) {
+  public List<HistoricIncidentDto> getIncidents(String processInstanceId, String sortBy, String sortOrder) {
 
     final String tenant = ThreadLocalStorage.getTenant();
     final ProcessEngine engine = tenantEngineManager.getEngine(tenant);
@@ -257,7 +264,11 @@ public class WorkflowHistoryService {
       query = query.desc();
     }
 
-    return query.list();
+    return query
+      .list()
+      .stream()
+      .map(HistoricIncidentDto::fromHistoricIncident)
+      .toList();
   }
 
 }
