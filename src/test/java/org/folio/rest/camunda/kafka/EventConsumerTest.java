@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.stream.Stream;
+import org.folio.rest.camunda.manager.TenantEngineManager;
 import org.folio.spring.messaging.model.Event;
 import org.folio.spring.tenant.config.JpaPropertiesHibernateConfig;
 import org.folio.spring.tenant.service.SchemaService;
@@ -27,7 +28,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.operaton.bpm.engine.RuntimeService;
 import org.operaton.bpm.engine.runtime.MessageCorrelationBuilder;
 import org.operaton.bpm.engine.runtime.ProcessInstance;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.JsonNode;
@@ -48,18 +48,21 @@ class EventConsumerTest {
   @Mock
   private ProcessInstance processInstance;
 
-  @MockitoBean
+  @Mock
   private RuntimeService runtimeService;
 
   @Mock
   private SchemaService schemaService;
+
+  @Mock
+  private TenantEngineManager tenantEngineManager;
 
   private EventConsumer eventConsumer;
 
   @BeforeEach
   void beforeEach() {
     mapper = spy(MapperHelper.build());
-    eventConsumer = spy(new EventConsumer(jpaPropertiesHibernateConfig, mapper, runtimeService, schemaService));
+    eventConsumer = spy(new EventConsumer(jpaPropertiesHibernateConfig, mapper, schemaService, tenantEngineManager));
   }
 
   @ParameterizedTest
@@ -70,6 +73,7 @@ class EventConsumerTest {
       doReturn(processInstance).when(messageCorrelationBuilder).correlateStartMessage();
       doReturn(messageCorrelationBuilder).when(messageCorrelationBuilder).setVariables(anyMap());
       doReturn(messageCorrelationBuilder).when(messageCorrelationBuilder).tenantId(anyString());
+      doReturn(messageCorrelationBuilder).when(tenantEngineManager).getEngine(anyString());
       doReturn(messageCorrelationBuilder).when(runtimeService).createMessageCorrelation(anyString());
 
       doReturn(new HashMap<String, Object>()).when(mapper).convertValue(any(JsonNode.class), any(TypeReference.class));

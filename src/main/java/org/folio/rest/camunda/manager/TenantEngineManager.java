@@ -233,6 +233,7 @@ public class TenantEngineManager {
     config.setJobExecutorDeploymentAware(false); // Require to be false to ensure jobs get picked up between restarts.
     config.setProcessEngineName(tenant);
     config.setTransactionManager(transactionManager);
+    config.setUseSharedSqlSessionFactory(false); // Disabling this helps prevent the wrong schemas from being used due to shared caching.
 
     // All plugins must be manually added here, see: https://docs.operaton.org/docs/documentation/user-guide/process-engine/process-engine-plugins/ .
     final List<ProcessEnginePlugin> plugins = new ArrayList<>();

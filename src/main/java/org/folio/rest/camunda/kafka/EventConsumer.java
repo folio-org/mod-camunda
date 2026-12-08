@@ -3,6 +3,7 @@ package org.folio.rest.camunda.kafka;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.util.Map;
+import org.folio.rest.camunda.manager.TenantEngineManager;
 import org.folio.spring.messaging.model.Event;
 import org.folio.spring.tenant.config.JpaPropertiesHibernateConfig;
 import org.folio.spring.tenant.exception.InvalidTenantException;
@@ -10,6 +11,7 @@ import org.folio.spring.tenant.exception.NoTenantException;
 import org.folio.spring.tenant.service.SchemaService;
 import org.folio.spring.tenant.storage.ThreadLocalStorage;
 import org.folio.spring.tenant.utility.SchemaUtility;
+import org.operaton.bpm.engine.ProcessEngine;
 import org.operaton.bpm.engine.RuntimeService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,24 +29,27 @@ public class EventConsumer {
 
   private final JsonMapper mapper;
 
-  private final RuntimeService runtimeService;
-
   private final SchemaService schemaService;
+
+  private final TenantEngineManager tenantEngineManager;
 
   /**
    * Initializer.
    *
    * @param jpaPropertiesHibernateConfig The JPA hibernate config.
    * @param mapper                       The JSON mapper.
-   * @param runtimeService               The run time service.
    * @param schemaService                The schema service.
+   * @param tenantEngineManager          The tenant engine manager.
    */
-  public EventConsumer(JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig, JsonMapper mapper, RuntimeService runtimeService, SchemaService schemaService) {
+  public EventConsumer(
+    JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig, JsonMapper mapper,
+    SchemaService schemaService, TenantEngineManager tenantEngineManager
+  ) {
 
     this.jpaPropertiesHibernateConfig = jpaPropertiesHibernateConfig;
     this.mapper = mapper;
-    this.runtimeService = runtimeService;
     this.schemaService = schemaService;
+    this.tenantEngineManager = tenantEngineManager;
   }
 
   @KafkaListener(
@@ -79,15 +84,19 @@ public class EventConsumer {
         schemaService.ensureSchemaExists(schema);
       } catch (SQLException e) {
         LOG.error("Failed to ensure schema '{}' exists for tenant '{}' and thread '{}'.", schema, tenant, Thread.currentThread().threadId());
-  
+
         throw e;
       }
-  
+
       LOG.debug("Correlating message {}", event.getPathPattern());
-  
+
       final Map<String, Object> variables = mapper.convertValue(event.getPayload(),
           new TypeReference<Map<String, Object>>() {});
-  
+
+      // The run time service must be created from the correct engine, based on the tenant.
+      final ProcessEngine tenantEngine = tenantEngineManager.getEngine(tenant);
+      final RuntimeService runtimeService = tenantEngine.getRuntimeService();
+
       runtimeService.createMessageCorrelation(event.getPathPattern())
         .tenantId(tenant)
         .setVariables(variables)
