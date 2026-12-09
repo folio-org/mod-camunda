@@ -317,14 +317,14 @@ tenant:
 
   # https://github.com/camunda/camunda-bpm-platform/tree/master/engine/src/main/resources/org/camunda/bpm/engine/db/create
   # Be sure to match datasource platform (copy h2 from openapi here if needed).
-  #schema-scripts:
-  #  - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.engine.sql
-  #  - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.history.sql
-  #  - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.identity.sql
-  #  - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.case.engine.sql
-  #  - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.case.history.sql
-  #  - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.decision.engine.sql
-  #  - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.decision.history.sql
+  schema-scripts:
+    - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.engine.sql
+    - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.history.sql
+    - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.identity.sql
+    - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.case.engine.sql
+    - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.case.history.sql
+    - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.decision.engine.sql
+    - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.decision.history.sql
 
 
 ---
