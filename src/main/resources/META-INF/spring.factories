@@ -1,2 +1,0 @@
-org.folio.spring.tenant.interfaces.TenantProvisioner=\
-org.folio.rest.camunda.provisioner.OperatonTenantProvisioner

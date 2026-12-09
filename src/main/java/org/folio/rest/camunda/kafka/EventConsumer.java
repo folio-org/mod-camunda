@@ -3,6 +3,7 @@ package org.folio.rest.camunda.kafka;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.util.Map;
+import javax.sql.DataSource;
 import org.folio.rest.camunda.manager.TenantEngineManager;
 import org.folio.spring.messaging.model.Event;
 import org.folio.spring.tenant.config.JpaPropertiesHibernateConfig;
@@ -25,6 +26,8 @@ public class EventConsumer {
 
   private static final Logger LOG = LoggerFactory.getLogger(EventConsumer.class);
 
+  private final DataSource dataSource;
+
   private final JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig;
 
   private final JsonMapper mapper;
@@ -36,16 +39,18 @@ public class EventConsumer {
   /**
    * Initializer.
    *
+   * @param dataSource                   The data source.
    * @param jpaPropertiesHibernateConfig The JPA hibernate config.
    * @param mapper                       The JSON mapper.
    * @param schemaService                The schema service.
    * @param tenantEngineManager          The tenant engine manager.
    */
   public EventConsumer(
-    JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig, JsonMapper mapper,
-    SchemaService schemaService, TenantEngineManager tenantEngineManager
+    DataSource dataSource, JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig,
+    JsonMapper mapper, SchemaService schemaService, TenantEngineManager tenantEngineManager
   ) {
 
+    this.dataSource = dataSource;
     this.jpaPropertiesHibernateConfig = jpaPropertiesHibernateConfig;
     this.mapper = mapper;
     this.schemaService = schemaService;
@@ -81,7 +86,7 @@ public class EventConsumer {
 
     try {
       try {
-        schemaService.ensureSchemaExists(schema, tenant);
+        schemaService.ensureSchemaExists(dataSource, schema, tenant);
       } catch (SQLException e) {
         LOG.error("Failed to ensure schema '{}' exists for tenant '{}' and thread '{}'.", schema, tenant, Thread.currentThread().threadId());
 

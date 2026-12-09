@@ -7,7 +7,6 @@ import static org.mockito.Mockito.verify;
 import static org.springframework.test.util.ReflectionTestUtils.getField;
 import static org.springframework.test.util.ReflectionTestUtils.setField;
 
-import org.folio.rest.camunda.manager.TenantEngineManager;
 import org.folio.rest.camunda.resolver.ScriptEngineResolver;
 import org.folio.spring.tenant.config.JpaPropertiesHibernateConfig;
 import org.folio.spring.tenant.config.TenantConfig;
@@ -23,22 +22,19 @@ import org.operaton.bpm.engine.impl.cfg.ProcessEngineConfigurationImpl;
 class CamundaEngineConfigTest {
 
   @Spy
-  ProcessEngineConfigurationImpl processEngineConfiguration;
+  private ProcessEngineConfigurationImpl processEngineConfiguration;
 
   @Mock
-  JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig;
+  private JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig;
 
   @Mock
-  TenantConfig tenantConfig;
+  private TenantConfig tenantConfig;
 
-  @Mock
-  TenantEngineManager tenantEngineManager;
-
-  CamundaProcessEngineConfig camundaProcessEngineConfig;
+  private CamundaProcessEngineConfig camundaProcessEngineConfig;
 
   @BeforeEach
   void beforeEach() {
-    camundaProcessEngineConfig = new CamundaProcessEngineConfig(jpaPropertiesHibernateConfig, tenantConfig, tenantEngineManager);
+    camundaProcessEngineConfig = new CamundaProcessEngineConfig(jpaPropertiesHibernateConfig, tenantConfig);
   }
 
   @Test

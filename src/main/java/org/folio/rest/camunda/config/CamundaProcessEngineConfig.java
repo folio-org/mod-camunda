@@ -3,7 +3,6 @@ package org.folio.rest.camunda.config;
 import static org.operaton.bpm.engine.impl.history.HistoryLevel.HISTORY_LEVEL_AUDIT;
 
 import javax.script.ScriptEngineManager;
-import org.folio.rest.camunda.manager.TenantEngineManager;
 import org.folio.rest.camunda.resolver.ScriptEngineResolver;
 import org.folio.spring.tenant.config.JpaPropertiesHibernateConfig;
 import org.folio.spring.tenant.config.TenantConfig;
@@ -27,25 +26,20 @@ public class CamundaProcessEngineConfig implements OperatonProcessEngineConfigur
 
   private final TenantConfig tenantConfig;
 
-  private final TenantEngineManager tenantEngineManager;
-
   /**
    * Initializer.
    *
    * @param jpaPropertiesHibernateConfig The JPA hibernate properties.
    * @param tenantConfig                 The tenant configuration.
-   * @param tenantEngineManager          The tenant engine manager.
    */
   public CamundaProcessEngineConfig(
-    JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig, TenantConfig tenantConfig,
-    TenantEngineManager tenantEngineManager
+    JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig, TenantConfig tenantConfig
   ) {
 
     super();
 
     this.jpaPropertiesHibernateConfig = jpaPropertiesHibernateConfig;
     this.tenantConfig = tenantConfig;
-    this.tenantEngineManager = tenantEngineManager;
   }
 
   @Override
@@ -88,9 +82,6 @@ public class CamundaProcessEngineConfig implements OperatonProcessEngineConfigur
     // Also disable the shared session factory.
     config.setUseSharedSqlSessionFactory(false);
     config.setHistoryLevel(HISTORY_LEVEL_AUDIT);
-
-    // Ensure the engine is built.
-    tenantEngineManager.getEngine(tenant);
   }
 
 }

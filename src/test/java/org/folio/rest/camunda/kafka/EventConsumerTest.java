@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.stream.Stream;
+import javax.sql.DataSource;
 import org.folio.rest.camunda.manager.TenantEngineManager;
 import org.folio.spring.messaging.model.Event;
 import org.folio.spring.tenant.config.JpaPropertiesHibernateConfig;
@@ -38,6 +39,9 @@ import tools.jackson.databind.json.JsonMapper;
 class EventConsumerTest {
 
   @Mock
+  private DataSource dataSource;
+
+  @Mock
   private JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig;
 
   private JsonMapper mapper;
@@ -62,7 +66,7 @@ class EventConsumerTest {
   @BeforeEach
   void beforeEach() {
     mapper = spy(MapperHelper.build());
-    eventConsumer = spy(new EventConsumer(jpaPropertiesHibernateConfig, mapper, schemaService, tenantEngineManager));
+    eventConsumer = spy(new EventConsumer(dataSource, jpaPropertiesHibernateConfig, mapper, schemaService, tenantEngineManager));
   }
 
   @ParameterizedTest

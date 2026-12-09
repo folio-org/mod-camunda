@@ -49,14 +49,15 @@ import org.operaton.bpm.spring.boot.starter.spin.SpringBootSpinProcessEnginePlug
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationContext;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 
 /**
  * Provide dynamic tenant management.
  */
-@Component
+@Service
 public class TenantEngineManager {
 
   private static final Logger LOG = LoggerFactory.getLogger(TenantEngineManager.class);
@@ -64,6 +65,8 @@ public class TenantEngineManager {
   private static final String OPERATON_GROUP = "operaton-admin";
 
   private final ApplicationContext applicationContext;
+
+  private final DataSource dataSource;
 
   private final ConcurrentHashMap<String, ProcessEngine> engines;
 
@@ -91,6 +94,7 @@ public class TenantEngineManager {
    * Initializer.
    *
    * @param applicationContext           The application context.
+   * @param dataSource                   The data source.
    * @param jdk8Configurator             The JDK8 configurer.
    * @param jpaPropertiesHibernateConfig The JPA hibernate config.
    * @param jsr310Configurator           The JSR 310 configurer.
@@ -102,7 +106,7 @@ public class TenantEngineManager {
    * @param transactionManager           The transaction manager.
    */
   public TenantEngineManager(
-    ApplicationContext applicationContext, OperatonJacksonFormatConfiguratorJdk8 jdk8Configurator,
+    ApplicationContext applicationContext, @Lazy DataSource dataSource, OperatonJacksonFormatConfiguratorJdk8 jdk8Configurator,
     JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig, OperatonJacksonFormatConfiguratorJSR310 jsr310Configurator,
     OperatonBpmProperties operatonBpmProperties, OperatonJacksonFormatConfiguratorParameterNames parameterNamesConfigurator,
     SchemaService schemaService, SpringDataSourceConfig springDataSourceConfig, SpringSqlInitConfig springSqlInitConfig,
@@ -110,6 +114,7 @@ public class TenantEngineManager {
   ) {
 
     this.applicationContext = applicationContext;
+    this.dataSource = dataSource;
     this.jdk8Configurator = jdk8Configurator;
     this.jpaPropertiesHibernateConfig = jpaPropertiesHibernateConfig;
     this.jsr310Configurator = jsr310Configurator;
@@ -216,7 +221,7 @@ public class TenantEngineManager {
     ThreadLocalStorage.setTenant(tenant);
 
     try {
-      schemaService.ensureSchemaExists(schema, tenant);
+      schemaService.ensureSchemaExists(dataSource, schema, tenant);
     } catch (SQLException | IOException e) {
       LOG.error("Failed to ensure schema '{}' exists for tenant '{}' and thread '{}'.", schema, tenant, Thread.currentThread().threadId());
 

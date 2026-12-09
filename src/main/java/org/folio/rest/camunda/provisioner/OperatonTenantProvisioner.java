@@ -16,20 +16,17 @@ import org.folio.spring.tenant.interfaces.TenantProvisioner;
 import org.folio.spring.tenant.service.SchemaService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.ApplicationContext;
+import org.springframework.stereotype.Service;
 
 /**
  * Provide operaton-specific tenant provisioning.
  */
+@Service
 public class OperatonTenantProvisioner implements TenantProvisioner {
 
   private static final Logger LOG = LoggerFactory.getLogger(OperatonTenantProvisioner.class);
 
   private static final String QUERY_SELECT_SCHEMAS = "SELECT schema_name FROM information_schema.schemata WHERE schema_name ILIKE '%%%s'";
-
-  private final ApplicationContext applicationContext;
-
-  private final DataSource dataSource;
 
   private final JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig;
 
@@ -42,22 +39,25 @@ public class OperatonTenantProvisioner implements TenantProvisioner {
   /**
    * Initializer.
    *
-   * @param applicationContext The application context.
+   * @param jpaPropertiesHibernateConfig The JPA Hibernate config.
+   * @param schemaService                The schema service.
+   * @param tenantConfig                 The tenant config.
+   * @param tenantEngineManager          The tenant engine manager.
    */
-  OperatonTenantProvisioner(ApplicationContext applicationContext) {
+  public OperatonTenantProvisioner(
+    JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig, SchemaService schemaService,
+    TenantConfig tenantConfig, TenantEngineManager tenantEngineManager
+  ) {
 
-    this.applicationContext = applicationContext;
-
-    dataSource = this.applicationContext.getBean(DataSource.class);
-    jpaPropertiesHibernateConfig = this.applicationContext.getBean(JpaPropertiesHibernateConfig.class);
-    schemaService = this.applicationContext.getBean(SchemaService.class);
-    tenantConfig = this.applicationContext.getBean(TenantConfig.class);
-    tenantEngineManager = this.applicationContext.getBean(TenantEngineManager.class);
+    this.jpaPropertiesHibernateConfig = jpaPropertiesHibernateConfig;
+    this.schemaService = schemaService;
+    this.tenantConfig = tenantConfig;
+    this.tenantEngineManager = tenantEngineManager;
   }
 
   @SuppressWarnings("java:S2077") // Suppress "Make sure using dynamically formatted SQL query is safe here" false positive because schema is validated using the SchemaUtility.
   @Override
-  public void provision() throws SQLException {
+  public void provision(DataSource dataSource) throws SQLException {
     System.out.print("\n\n\nDEBUG: provisioner for mod-camunda is called.\n\n\n");
 
     try (final Connection connection = dataSource.getConnection()) {
@@ -85,7 +85,7 @@ public class OperatonTenantProvisioner implements TenantProvisioner {
             final String tenant = foundSchema.replaceFirst(String.format("%s$", schema), "");
 
             if (tenantConfig.getInitializeTenants()) {
-              schemaService.initializeTenantSchema(tenant, foundSchema);
+              schemaService.initializeTenantSchema(dataSource, tenant, foundSchema);
             } else {
               schemaService.setTenantSchemaState(
                 tenant,
@@ -104,19 +104,19 @@ public class OperatonTenantProvisioner implements TenantProvisioner {
   }
 
   @Override
-  public void createTenant(Connection connection, String tenant, String schema) throws SQLException {
+  public void createTenant(DataSource dataSource, String tenant, String schema) throws SQLException {
 
-    schemaService.initializeTenantSchema(tenant, schema);
+    schemaService.initializeTenantSchema(dataSource, tenant, schema);
 
     // Build the engine.
     tenantEngineManager.getEngine(tenant);
   }
 
   @Override
-  public void deleteTenant(Connection connection, String tenant, String schema) throws SQLException {
+  public void deleteTenant(DataSource dataSource, String tenant, String schema) throws SQLException {
 
     tenantEngineManager.deleteEngine(tenant);
-    schemaService.dropSchema(connection, schema);
+    schemaService.dropSchema(dataSource.getConnection(), schema);
     schemaService.deleteTenentSchemaState(tenant);
   }
 

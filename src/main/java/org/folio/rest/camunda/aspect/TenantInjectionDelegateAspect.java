@@ -2,6 +2,7 @@ package org.folio.rest.camunda.aspect;
 
 import java.io.IOException;
 import java.sql.SQLException;
+import javax.sql.DataSource;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.annotation.Before;
 import org.folio.spring.tenant.config.JpaPropertiesHibernateConfig;
@@ -23,6 +24,8 @@ public class TenantInjectionDelegateAspect {
 
   private static final Logger LOG = LoggerFactory.getLogger(TenantInjectionDelegateAspect.class);
 
+  private final DataSource dataSource;
+
   private final JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig;
 
   private final SchemaService schemaService;
@@ -30,11 +33,16 @@ public class TenantInjectionDelegateAspect {
   /**
    * Initializer.
    *
+   * @param dataSource                   The data source.
    * @param jpaPropertiesHibernateConfig The JPA hibernate config.
    * @param schemaService                The schema service.
    */
-  public TenantInjectionDelegateAspect(JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig, @Lazy SchemaService schemaService) {
+  public TenantInjectionDelegateAspect(
+    DataSource dataSource, JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig,
+    @Lazy SchemaService schemaService
+  ) {
 
+    this.dataSource = dataSource;
     this.jpaPropertiesHibernateConfig = jpaPropertiesHibernateConfig;
     this.schemaService = schemaService;
   }
@@ -77,7 +85,7 @@ public class TenantInjectionDelegateAspect {
     ThreadLocalStorage.setTenant(tenant);
 
     try {
-      schemaService.ensureSchemaExists(schema, tenant);
+      schemaService.ensureSchemaExists(dataSource, schema, tenant);
     } catch (SQLException e) {
       LOG.error("Failed to ensure schema '{}' exists for tenant '{}' and thread '{}'.", schema, tenant, Thread.currentThread().threadId());
 
