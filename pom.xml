@@ -636,38 +636,49 @@
           <plugin>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-maven-plugin</artifactId>
+
             <configuration>
               <skip>false</skip>
+
+              <jvmArguments>
+                <!-- -Dspring.application.admin.enabled=true Required by spring-boot;stop to shut down the forked JVM. -->
+              </jvmArguments>
+
               <arguments>
                 <argument>--server.port=${openapi.server.port}</argument>
+                <argument>--spring.datasource.url=jdbc:h2:mem:mod-camunda;DB_CLOSE_DELAY=-1;MODE=PostgreSQL;DATABASE_TO_LOWER=true;INIT=CREATE SCHEMA IF NOT EXISTS diku_mod_camunda</argument>
+                <argument>--spring.datasource.driverClassName=org.h2.Driver</argument>
+                <argument>--spring.jpa.database-platform=org.hibernate.dialect.H2Dialect</argument>
+                <argument>--spring.jpa.hibernate.ddl-auto=none</argument>
+                <argument>--spring.sql.init.platform=h2</argument>
+                <argument>--tenant.recreate-tenants=true</argument>
               </arguments>
-              <systemPropertyVariables>
-                <server.port>${openapi.server.port}</server.port>
-                <spring.sql.init.platform>h2</spring.sql.init.platform>
-                <spring.datasource.driverClassName>org.h2.Driver</spring.datasource.driverClassName>
-                <spring.datasource.url>jdbc:h2:mem:AZ;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;MODE=PostgreSQL;DATABASE_TO_LOWER=true;DEFAULT_NULL_ORDERING=HIGH</spring.datasource.url>
-                <spring.jpa.database-platform>org.hibernate.dialect.H2Dialect</spring.jpa.database-platform>
-                <spring.jpa.hibernate.ddl-auto>create-drop</spring.jpa.hibernate.ddl-auto>
-              </systemPropertyVariables>
             </configuration>
+
             <executions>
               <execution>
                 <id>openapi-repackage</id>
+
                 <goals>
                   <goal>repackage</goal>
                 </goals>
+
                 <configuration>
                   <mainClass>org.folio.rest.camunda.SpringOkapiModule</mainClass>
                 </configuration>
               </execution>
+
               <execution>
                 <id>openapi-repackage-start</id>
+
                 <goals>
                   <goal>start</goal>
                 </goals>
               </execution>
+
               <execution>
                 <id>openapi-repackage-stop</id>
+
                 <goals>
                   <goal>stop</goal>
                 </goals>
@@ -678,17 +689,20 @@
           <plugin>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-maven-plugin</artifactId>
+
             <configuration>
               <apiDocsUrl>http://localhost:${openapi.server.port}/api-docs.yaml</apiDocsUrl>
               <outputFileName>openapi.yaml</outputFileName>
               <outputDir>src/main/resources/</outputDir>
             </configuration>
+
             <executions>
               <execution>
-              <id>openapi-generate-api</id>
-              <goals>
-                <goal>generate</goal>
-              </goals>
+                <id>openapi-generate-api</id>
+
+                <goals>
+                  <goal>generate</goal>
+                </goals>
               </execution>
             </executions>
           </plugin>

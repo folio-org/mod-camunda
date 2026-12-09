@@ -1,5 +1,7 @@
 package org.folio.rest.camunda.manager;
 
+import static org.operaton.bpm.engine.impl.history.HistoryLevel.HISTORY_LEVEL_AUDIT;
+
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import jakarta.annotation.PreDestroy;
@@ -125,12 +127,34 @@ public class TenantEngineManager {
     final RuntimeContainerDelegate rcd = RuntimeContainerDelegate.INSTANCE.get();
 
     engines.computeIfPresent(tenant, (key, engine)-> {
+      LOG.debug("Deleting engine '{}' for tenant '{}'.", engine.getName(), key);
+
       rcd.unregisterProcessEngine(engine);
       ProcessEngines.unregister(engine);
       engine.close();
 
       return null;
     });
+  }
+
+  /**
+   * Delete all engines that exist.
+   */
+  public void deleteEngines() {
+
+    final RuntimeContainerDelegate rcd = RuntimeContainerDelegate.INSTANCE.get();
+
+    LOG.debug("Deleting all engines.");
+
+    engines.forEach((key, engine) -> {
+      LOG.debug("Deleting engine '{}' for tenant '{}'.", engine.getName(), key);
+
+      rcd.unregisterProcessEngine(engine);
+      ProcessEngines.unregister(engine);
+      engine.close();
+    });
+
+    engines.clear();
   }
 
   /**
@@ -227,6 +251,7 @@ public class TenantEngineManager {
     config.setDatabaseTablePrefix(String.format("%s.", schema));
     config.setDatabaseSchemaUpdate(ProcessEngineConfiguration.DB_SCHEMA_UPDATE_TRUE);
     config.setExpressionManager(new SpringExpressionManager(applicationContext, config.getBeans()));
+    config.setHistoryLevel(HISTORY_LEVEL_AUDIT);
     config.setIdGenerator(new StrongUuidGenerator());
     config.setJobExecutor(springJobExecutor);
     config.setJobExecutorActivate(true); // Required to ensure cron jobs works.

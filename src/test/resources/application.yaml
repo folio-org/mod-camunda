@@ -60,11 +60,15 @@ spring:
       idleTimeout: 600000
       maxLifetime: 1800000
       maximumPoolSize: ${DB_MAXPOOLSIZE:16}
-    url: jdbc:h2:mem:mod-camunda;DB_CLOSE_DELAY=-1;MODE=PostgreSQL;DATABASE_TO_LOWER=true;DEFAULT_NULL_ORDERING=HIGH;INIT=CREATE SCHEMA IF NOT EXISTS diku_${DB_SCHEMA:mod_camunda}
+
     driverClassName: org.h2.Driver
 
-    username: ${DB_USERNAME:folio_admin}
     password: ${DB_PASSWORD:folio_admin}
+
+    # Note: "-P openapi" does not use this file, instead look into the pom.xml.
+    url: jdbc:h2:mem:mod-camunda;DB_CLOSE_DELAY=-1;MODE=PostgreSQL;DATABASE_TO_LOWER=true;DEFAULT_NULL_ORDERING=HIGH
+
+    username: ${DB_USERNAME:folio_admin}
 
   flyway:
     enabled: false

@@ -52,19 +52,22 @@ spring:
       #continue-on-error: false
 
   datasource:
+    #driverClassName: org.h2.Driver
+    driverClassName: org.postgresql.Driver
+
     hikari:
       leakDetectionThreshold: 1800000
       connectionTimeout: 30000
       idleTimeout: 600000
       maxLifetime: 1800000
       maximumPoolSize: ${DB_MAXPOOLSIZE:16}
+
+    password: ${DB_PASSWORD:folio_admin}
+
     #url: jdbc:h2:./target/mod-camunda;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
-    #driverClassName: org.h2.Driver
-    driverClassName: org.postgresql.Driver
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_DATABASE:mod_camunda}
 
     username: ${DB_USERNAME:folio_admin}
-    password: ${DB_PASSWORD:folio_admin}
 
   flyway:
     enabled: false
@@ -251,27 +254,6 @@ tenant:
 
   domain-packages:
 
-  # https://github.com/camunda/camunda-bpm-platform/tree/master/engine/src/main/resources/org/camunda/bpm/engine/db/create
-  # be sure to match datasource platform
-  schema-scripts:
-    - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.engine.sql
-    - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.history.sql
-    - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.identity.sql
-    - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.case.engine.sql
-    - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.case.history.sql
-    - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.decision.engine.sql
-    - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.decision.history.sql
-
-  # H2 schema scripts.
-  #schema-scripts:
-  #  - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.engine.sql
-  #  - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.history.sql
-  #  - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.identity.sql
-  #  - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.case.engine.sql
-  #  - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.case.history.sql
-  #  - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.decision.engine.sql
-  #  - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.decision.history.sql
-
   # These paths are "startsWith" pattern matching paths.
   tenantless-paths:
     - /camunda/ui/
@@ -323,3 +305,43 @@ info:
     name: "@project.name@"
     description: "@project.description@"
     version: "@project.version@"
+
+---
+# only when "openapi" is inactive (prod, etc..).
+spring:
+  config:
+    activate:
+      on-profile: '!openapi'
+
+tenant:
+
+  # https://github.com/camunda/camunda-bpm-platform/tree/master/engine/src/main/resources/org/camunda/bpm/engine/db/create
+  # Be sure to match datasource platform (copy h2 from openapi here if needed).
+  #schema-scripts:
+  #  - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.engine.sql
+  #  - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.history.sql
+  #  - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.identity.sql
+  #  - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.case.engine.sql
+  #  - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.case.history.sql
+  #  - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.decision.engine.sql
+  #  - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.decision.history.sql
+
+
+---
+# only when "openapi" is active.
+spring:
+  config:
+    activate:
+      on-profile: 'openapi'
+
+tenant:
+
+  # H2 schema scripts.
+  schema-scripts:
+    - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.engine.sql
+    - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.history.sql
+    - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.identity.sql
+    - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.case.engine.sql
+    - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.case.history.sql
+    - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.decision.engine.sql
+    - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.decision.history.sql
