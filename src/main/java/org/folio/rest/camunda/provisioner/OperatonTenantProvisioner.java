@@ -58,6 +58,7 @@ public class OperatonTenantProvisioner implements TenantProvisioner {
   @SuppressWarnings("java:S2077") // Suppress "Make sure using dynamically formatted SQL query is safe here" false positive because schema is validated using the SchemaUtility.
   @Override
   public void provision() throws SQLException {
+    System.out.print("\n\n\nDEBUG: provisioner for mod-camunda is called.\n\n\n");
 
     try (final Connection connection = dataSource.getConnection()) {
       final String baseSchema = jpaPropertiesHibernateConfig.getDefaultSchema();

@@ -216,7 +216,7 @@ public class TenantEngineManager {
     ThreadLocalStorage.setTenant(tenant);
 
     try {
-      schemaService.ensureSchemaExists(schema);
+      schemaService.ensureSchemaExists(schema, tenant);
     } catch (SQLException | IOException e) {
       LOG.error("Failed to ensure schema '{}' exists for tenant '{}' and thread '{}'.", schema, tenant, Thread.currentThread().threadId());
 
@@ -226,9 +226,9 @@ public class TenantEngineManager {
     // Per-tenant DataSource with search_path set on every connection
     final HikariConfig hikariConfig = new HikariConfig();
     hikariConfig.setJdbcUrl(springDataSourceConfig.getUrl());
-    hikariConfig.setUsername(springDataSourceConfig.getUsername());
     hikariConfig.setPassword(springDataSourceConfig.getPassword());
     hikariConfig.setSchema(schema);
+    hikariConfig.setUsername(springDataSourceConfig.getUsername());
 
     if (H2.equalsIgnoreCase(platform)) {
       hikariConfig.setConnectionInitSql("SET SCHEMA_SEARCH_PATH " + schema + ", PUBLIC");
@@ -265,7 +265,7 @@ public class TenantEngineManager {
     config.setDatabaseSchema(schema);
     config.setDatabaseTablePrefix(String.format("%s.", schema));
     config.setDatabaseType(platform);
-    config.setDatabaseSchemaUpdate(ProcessEngineConfiguration.DB_SCHEMA_UPDATE_TRUE);
+    config.setDatabaseSchemaUpdate(ProcessEngineConfiguration.DB_SCHEMA_UPDATE_FALSE);
     config.setExpressionManager(new SpringExpressionManager(applicationContext, config.getBeans()));
     config.setHistoryLevel(HISTORY_LEVEL_AUDIT);
     config.setIdGenerator(new StrongUuidGenerator());

@@ -14,6 +14,7 @@ import org.operaton.bpm.engine.delegate.DelegateExecution;
 import org.operaton.bpm.engine.delegate.DelegateTask;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 @Aspect
@@ -32,7 +33,7 @@ public class TenantInjectionDelegateAspect {
    * @param jpaPropertiesHibernateConfig The JPA hibernate config.
    * @param schemaService                The schema service.
    */
-  public TenantInjectionDelegateAspect(JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig, SchemaService schemaService) {
+  public TenantInjectionDelegateAspect(JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig, @Lazy SchemaService schemaService) {
 
     this.jpaPropertiesHibernateConfig = jpaPropertiesHibernateConfig;
     this.schemaService = schemaService;
@@ -76,7 +77,7 @@ public class TenantInjectionDelegateAspect {
     ThreadLocalStorage.setTenant(tenant);
 
     try {
-      schemaService.ensureSchemaExists(schema);
+      schemaService.ensureSchemaExists(schema, tenant);
     } catch (SQLException e) {
       LOG.error("Failed to ensure schema '{}' exists for tenant '{}' and thread '{}'.", schema, tenant, Thread.currentThread().threadId());
 

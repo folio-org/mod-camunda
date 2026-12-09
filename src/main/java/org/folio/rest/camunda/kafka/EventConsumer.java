@@ -81,7 +81,7 @@ public class EventConsumer {
 
     try {
       try {
-        schemaService.ensureSchemaExists(schema);
+        schemaService.ensureSchemaExists(schema, tenant);
       } catch (SQLException e) {
         LOG.error("Failed to ensure schema '{}' exists for tenant '{}' and thread '{}'.", schema, tenant, Thread.currentThread().threadId());
 
