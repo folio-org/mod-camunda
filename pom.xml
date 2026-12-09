@@ -645,11 +645,13 @@
               </jvmArguments>
 
               <arguments>
+                <argument>--operaton.bpm.database.type=h2</argument>
                 <argument>--server.port=${openapi.server.port}</argument>
-                <argument>--spring.datasource.url=jdbc:h2:mem:mod-camunda;DB_CLOSE_DELAY=-1;MODE=PostgreSQL;DATABASE_TO_LOWER=true;INIT=CREATE SCHEMA IF NOT EXISTS diku_mod_camunda</argument>
+                <argument>--spring.datasource.url=jdbc:h2:mem:mod-camunda;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=true;INIT=CREATE SCHEMA IF NOT EXISTS diku_mod_camunda</argument>
                 <argument>--spring.datasource.driverClassName=org.h2.Driver</argument>
                 <argument>--spring.jpa.database-platform=org.hibernate.dialect.H2Dialect</argument>
                 <argument>--spring.jpa.hibernate.ddl-auto=none</argument>
+                <argument>--spring.profiles.active=openapi</argument>
                 <argument>--spring.sql.init.platform=h2</argument>
                 <argument>--tenant.recreate-tenants=true</argument>
               </arguments>

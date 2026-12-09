@@ -1,5 +1,7 @@
 package org.folio.rest.camunda.manager;
 
+import static org.folio.spring.tenant.provider.MultiTenantSchemaConnectionProvider.H2;
+import static org.folio.spring.tenant.provider.MultiTenantSchemaConnectionProvider.POSTGRESQL;
 import static org.operaton.bpm.engine.impl.history.HistoryLevel.HISTORY_LEVEL_AUDIT;
 
 import com.zaxxer.hikari.HikariConfig;
@@ -14,6 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import javax.sql.DataSource;
 import org.folio.spring.tenant.config.JpaPropertiesHibernateConfig;
 import org.folio.spring.tenant.config.SpringDataSourceConfig;
+import org.folio.spring.tenant.config.SpringSqlInitConfig;
 import org.folio.spring.tenant.config.TenantConfig;
 import org.folio.spring.tenant.exception.InvalidTenantException;
 import org.folio.spring.tenant.exception.NoTenantException;
@@ -78,6 +81,8 @@ public class TenantEngineManager {
 
   private final SpringDataSourceConfig springDataSourceConfig;
 
+  private final SpringSqlInitConfig springSqlInitConfig;
+
   private final TenantConfig tenantConfig;
 
   private final PlatformTransactionManager transactionManager;
@@ -92,6 +97,7 @@ public class TenantEngineManager {
    * @param operatonBpmProperties        The Operaton BPM properties.
    * @param schemaService                The schema service.
    * @param springDataSourceConfig       The Spring data source config.
+   * @param springSqlInitConfig          The Spring SQL init config.
    * @param tenantConfig                 The tenant config.
    * @param transactionManager           The transaction manager.
    */
@@ -99,7 +105,7 @@ public class TenantEngineManager {
     ApplicationContext applicationContext, OperatonJacksonFormatConfiguratorJdk8 jdk8Configurator,
     JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig, OperatonJacksonFormatConfiguratorJSR310 jsr310Configurator,
     OperatonBpmProperties operatonBpmProperties, OperatonJacksonFormatConfiguratorParameterNames parameterNamesConfigurator,
-    SchemaService schemaService, SpringDataSourceConfig springDataSourceConfig,
+    SchemaService schemaService, SpringDataSourceConfig springDataSourceConfig, SpringSqlInitConfig springSqlInitConfig,
     TenantConfig tenantConfig, PlatformTransactionManager transactionManager
   ) {
 
@@ -111,6 +117,7 @@ public class TenantEngineManager {
     this.parameterNamesConfigurator = parameterNamesConfigurator;
     this.schemaService = schemaService;
     this.springDataSourceConfig = springDataSourceConfig;
+    this.springSqlInitConfig = springSqlInitConfig;
     this.tenantConfig = tenantConfig;
     this.transactionManager = transactionManager;
 
@@ -201,7 +208,9 @@ public class TenantEngineManager {
 
     final String schema = SchemaUtility.buildSchema(tenant, baseSchema);
 
-    LOG.debug("Creating engine with tenant '{}' and schema '{}' for thread '{}'.", tenant, schema, Thread.currentThread().threadId());
+    final String platform = springSqlInitConfig.getPlatform();
+
+    LOG.debug("Creating engine with tenant '{}', schema '{}', and platform '{}' for thread '{}'.", tenant, schema, platform, Thread.currentThread().threadId());
 
     ThreadLocalStorage.setSchema(schema);
     ThreadLocalStorage.setTenant(tenant);
@@ -219,7 +228,13 @@ public class TenantEngineManager {
     hikariConfig.setJdbcUrl(springDataSourceConfig.getUrl());
     hikariConfig.setUsername(springDataSourceConfig.getUsername());
     hikariConfig.setPassword(springDataSourceConfig.getPassword());
-    hikariConfig.setConnectionInitSql("SET search_path TO " + schema + ", public");
+    hikariConfig.setSchema(schema);
+
+    if (H2.equalsIgnoreCase(platform)) {
+      hikariConfig.setConnectionInitSql("SET SCHEMA_SEARCH_PATH " + schema + ", PUBLIC");
+    } else if (POSTGRESQL.equalsIgnoreCase(platform)) {
+      hikariConfig.setConnectionInitSql("SET search_path TO " + schema + ", public");
+    }
 
     final DataSource tenantDataSource = new HikariDataSource(hikariConfig);
 
@@ -249,6 +264,7 @@ public class TenantEngineManager {
     config.setDataSource(tenantDataSource);
     config.setDatabaseSchema(schema);
     config.setDatabaseTablePrefix(String.format("%s.", schema));
+    config.setDatabaseType(platform);
     config.setDatabaseSchemaUpdate(ProcessEngineConfiguration.DB_SCHEMA_UPDATE_TRUE);
     config.setExpressionManager(new SpringExpressionManager(applicationContext, config.getBeans()));
     config.setHistoryLevel(HISTORY_LEVEL_AUDIT);

@@ -345,3 +345,6 @@ tenant:
     - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.case.history.sql
     - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.decision.engine.sql
     - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.decision.history.sql
+
+  recreate-tenants: true
+  initialize-tenants: true
