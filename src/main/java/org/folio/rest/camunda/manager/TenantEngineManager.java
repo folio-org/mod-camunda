@@ -49,7 +49,6 @@ import org.operaton.bpm.spring.boot.starter.spin.SpringBootSpinProcessEnginePlug
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationContext;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -106,7 +105,7 @@ public class TenantEngineManager {
    * @param transactionManager           The transaction manager.
    */
   public TenantEngineManager(
-    ApplicationContext applicationContext, @Lazy DataSource dataSource, OperatonJacksonFormatConfiguratorJdk8 jdk8Configurator,
+    ApplicationContext applicationContext, DataSource dataSource, OperatonJacksonFormatConfiguratorJdk8 jdk8Configurator,
     JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig, OperatonJacksonFormatConfiguratorJSR310 jsr310Configurator,
     OperatonBpmProperties operatonBpmProperties, OperatonJacksonFormatConfiguratorParameterNames parameterNamesConfigurator,
     SchemaService schemaService, SpringDataSourceConfig springDataSourceConfig, SpringSqlInitConfig springSqlInitConfig,
