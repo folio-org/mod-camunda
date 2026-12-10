@@ -1,6 +1,5 @@
 package org.folio.rest.camunda.manager;
 
-import static org.folio.spring.tenant.provider.MultiTenantSchemaConnectionProvider.H2;
 import static org.folio.spring.tenant.provider.MultiTenantSchemaConnectionProvider.POSTGRESQL;
 import static org.operaton.bpm.engine.impl.history.HistoryLevel.HISTORY_LEVEL_AUDIT;
 
@@ -231,13 +230,11 @@ public class TenantEngineManager {
     final HikariConfig hikariConfig = new HikariConfig();
     hikariConfig.setJdbcUrl(springDataSourceConfig.getUrl());
     hikariConfig.setPassword(springDataSourceConfig.getPassword());
-    hikariConfig.setSchema(schema);
     hikariConfig.setUsername(springDataSourceConfig.getUsername());
 
-    if (H2.equalsIgnoreCase(platform)) {
-      hikariConfig.setConnectionInitSql("SET SCHEMA_SEARCH_PATH " + schema + ", PUBLIC");
-    } else if (POSTGRESQL.equalsIgnoreCase(platform)) {
+    if (POSTGRESQL.equalsIgnoreCase(platform)) {
       hikariConfig.setConnectionInitSql("SET search_path TO " + schema + ", public");
+      hikariConfig.setSchema(schema);
     }
 
     final DataSource tenantDataSource = new HikariDataSource(hikariConfig);
@@ -269,7 +266,7 @@ public class TenantEngineManager {
     config.setDatabaseSchema(schema);
     config.setDatabaseTablePrefix(String.format("%s.", schema));
     config.setDatabaseType(platform);
-    config.setDatabaseSchemaUpdate(ProcessEngineConfiguration.DB_SCHEMA_UPDATE_FALSE);
+    config.setDatabaseSchemaUpdate(ProcessEngineConfiguration.DB_SCHEMA_UPDATE_TRUE);
     config.setExpressionManager(new SpringExpressionManager(applicationContext, config.getBeans()));
     config.setHistoryLevel(HISTORY_LEVEL_AUDIT);
     config.setIdGenerator(new StrongUuidGenerator());
