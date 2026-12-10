@@ -269,7 +269,7 @@ public class TenantEngineManager {
     config.setDatabaseSchema(schema);
     config.setDatabaseTablePrefix(String.format("%s.", schema));
     config.setDatabaseType(platform);
-    config.setDatabaseSchemaUpdate(ProcessEngineConfiguration.DB_SCHEMA_UPDATE_TRUE);
+    config.setDatabaseSchemaUpdate(ProcessEngineConfiguration.DB_SCHEMA_UPDATE_FALSE);
     config.setExpressionManager(new SpringExpressionManager(applicationContext, config.getBeans()));
     config.setHistoryLevel(HISTORY_LEVEL_AUDIT);
     config.setIdGenerator(new StrongUuidGenerator());
@@ -294,7 +294,7 @@ public class TenantEngineManager {
 
     RuntimeContainerDelegate.INSTANCE.get().registerProcessEngine(engine);
 
-    processAdminAccount(engine);
+    processAdminAccount(engine, tenant);
 
     return engine;
   }
@@ -306,14 +306,17 @@ public class TenantEngineManager {
    * Each tenant engine should now have the same admin account.
    *
    * @param engine The built process engine.
+   * @param tenant The tenant name.
    */
-  private void processAdminAccount(ProcessEngine engine) {
+  private void processAdminAccount(ProcessEngine engine, String tenant) {
 
     final IdentityService identityService = engine.getIdentityService();
 
     final String id = operatonBpmProperties.getAdminUser().getId();
     final boolean missingGroup = identityService.createGroupQuery().groupId(OPERATON_GROUP).count() == 0;
     final boolean missingUser = identityService.createUserQuery().userId(id).count() == 0;
+
+    LOG.debug("Processing engine admin account for tenant '{}', admin user id '{}', missingGroup = {}, missingUser = {} for thread '{}'.", tenant, id, missingGroup, missingUser, Thread.currentThread().threadId());
 
     if (missingGroup) {
       final Group adminGroup = identityService.newGroup(OPERATON_GROUP);

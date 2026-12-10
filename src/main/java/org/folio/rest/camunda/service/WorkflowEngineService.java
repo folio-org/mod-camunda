@@ -10,7 +10,6 @@ import org.folio.spring.tenant.storage.ThreadLocalStorage;
 import org.operaton.bpm.engine.AuthorizationException;
 import org.operaton.bpm.engine.ParseException;
 import org.operaton.bpm.engine.ProcessEngine;
-import org.operaton.bpm.engine.ProcessEngines;
 import org.operaton.bpm.engine.RepositoryService;
 import org.operaton.bpm.engine.exception.NotFoundException;
 import org.operaton.bpm.engine.exception.NotValidException;
@@ -102,7 +101,7 @@ public class WorkflowEngineService {
 
     LOG.debug("Undeploying BPMN Model for Workflow '{}' with ID '{}' for tenant '{}' and schema '{}'.", workflow.getName(), workflow.getId(), tenant, schema);
 
-    final ProcessEngine processEngine = ProcessEngines.getDefaultProcessEngine();
+    final ProcessEngine processEngine = tenantEngineManager.getEngine(tenant);
     final RepositoryService repositoryService = processEngine.getRepositoryService();
 
     repositoryService.getDeploymentResources(workflow.getDeploymentId()).forEach(deployment -> {

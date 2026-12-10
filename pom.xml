@@ -648,9 +648,10 @@
               <jvmArguments>-Dspring.application.admin.enabled=true -Dspring.profiles.active=openapi -Dfolio.tenant.validation=false -Dheader.validation.x-okapi-tenant.exclude.base-paths=/</jvmArguments>
 
               <arguments>
+                <argument>--operaton.bpm.database.schema-update=false</argument>
                 <argument>--operaton.bpm.database.type=h2</argument>
                 <argument>--server.port=${openapi.server.port}</argument>
-                <argument>--spring.datasource.url=jdbc:h2:mem:mod-camunda;DB_CLOSE_DELAY=-1;QUERY_CACHE_SIZE=0;MODE=PostgreSQL;DATABASE_TO_LOWER=true;INIT=CREATE SCHEMA IF NOT EXISTS diku_mod_camunda</argument>
+                <argument>--spring.datasource.url=jdbc:h2:mem:mod-camunda;DB_CLOSE_DELAY=-1;QUERY_CACHE_SIZE=0;DATABASE_TO_LOWER=true;INIT=CREATE SCHEMA IF NOT EXISTS diku_mod_camunda</argument>
                 <argument>--spring.datasource.driverClassName=org.h2.Driver</argument>
                 <argument>--spring.jpa.database-platform=org.hibernate.dialect.H2Dialect</argument>
                 <argument>--spring.jpa.hibernate.ddl-auto=none</argument>
