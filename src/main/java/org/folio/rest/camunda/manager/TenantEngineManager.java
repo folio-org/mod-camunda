@@ -269,7 +269,7 @@ public class TenantEngineManager {
     config.setDatabaseSchema(schema);
     config.setDatabaseTablePrefix(String.format("%s.", schema));
     config.setDatabaseType(platform);
-    config.setDatabaseSchemaUpdate(ProcessEngineConfiguration.DB_SCHEMA_UPDATE_FALSE);
+    config.setDatabaseSchemaUpdate(ProcessEngineConfiguration.DB_SCHEMA_UPDATE_TRUE);
     config.setExpressionManager(new SpringExpressionManager(applicationContext, config.getBeans()));
     config.setHistoryLevel(HISTORY_LEVEL_AUDIT);
     config.setIdGenerator(new StrongUuidGenerator());

@@ -259,6 +259,7 @@ tenant:
   tenantless-paths:
     - /camunda/ui/
     - /camunda/operaton
+    - api-docs.yaml
 
 okapi.url: ${OKAPI_URL:http://localhost:9130}
 
@@ -336,6 +337,8 @@ spring:
       on-profile: 'openapi'
 
 tenant:
+  initialize-tenants: true
+  recreate-tenants: true
 
   # H2 schema scripts.
   schema-scripts:
@@ -347,5 +350,3 @@ tenant:
     - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.decision.engine.sql
     - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.decision.history.sql
 
-  recreate-tenants: true
-  initialize-tenants: true
