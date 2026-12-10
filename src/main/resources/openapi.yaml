@@ -1,9 +1,9 @@
-openapi: 3.0.1
+openapi: 3.1.0
 info:
   title: OpenAPI definition
   version: v0
 servers:
-- url: http://localhost:9000
+- url: http://localhost:9000/camunda
   description: Generated server url
 tags:
 - name: Actuator
@@ -15,7 +15,7 @@ paths:
   /workflow-engine/workflows/deactivate:
     post:
       tags:
-      - workflow-controller
+      - workflow-engine-controller
       operationId: deactivateWorkflow
       requestBody:
         content:
@@ -24,28 +24,28 @@ paths:
               $ref: "#/components/schemas/Workflow"
         required: true
       responses:
-        "400":
-          description: Bad Request
-          content:
-            application/hal+json:
-              schema:
-                $ref: "#/components/schemas/ResponseErrors"
-        "204":
-          description: No Content
-          content:
-            application/hal+json:
-              schema:
-                $ref: "#/components/schemas/ResponseErrors"
         "500":
           description: Internal Server Error
           content:
-            application/hal+json:
+            application/vnd.hal+json:
+              schema:
+                type: string
+        "400":
+          description: Bad Request
+          content:
+            application/vnd.hal+json:
+              schema:
+                type: string
+        "204":
+          description: No Content
+          content:
+            application/vnd.hal+json:
               schema:
                 $ref: "#/components/schemas/ResponseErrors"
         "404":
           description: Not Found
           content:
-            application/hal+json:
+            application/vnd.hal+json:
               schema:
                 $ref: "#/components/schemas/ResponseErrors"
         "200":
@@ -57,42 +57,37 @@ paths:
   /workflow-engine/workflows/activate:
     post:
       tags:
-      - workflow-controller
+      - workflow-engine-controller
       operationId: activateWorkflow
       requestBody:
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                workflow:
-                  $ref: "#/components/schemas/Workflow"
-                tenant:
-                  type: string
+              $ref: "#/components/schemas/Workflow"
         required: true
       responses:
-        "400":
-          description: Bad Request
-          content:
-            application/hal+json:
-              schema:
-                $ref: "#/components/schemas/ResponseErrors"
-        "204":
-          description: No Content
-          content:
-            application/hal+json:
-              schema:
-                $ref: "#/components/schemas/ResponseErrors"
         "500":
           description: Internal Server Error
           content:
-            application/hal+json:
+            application/vnd.hal+json:
+              schema:
+                type: string
+        "400":
+          description: Bad Request
+          content:
+            application/vnd.hal+json:
+              schema:
+                type: string
+        "204":
+          description: No Content
+          content:
+            application/vnd.hal+json:
               schema:
                 $ref: "#/components/schemas/ResponseErrors"
         "404":
           description: Not Found
           content:
-            application/hal+json:
+            application/vnd.hal+json:
               schema:
                 $ref: "#/components/schemas/ResponseErrors"
         "200":
@@ -101,6 +96,54 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Workflow"
+  /process-definition/{id}/start:
+    post:
+      tags:
+      - process-definition-controller
+      operationId: startProcess
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+      responses:
+        "500":
+          description: Internal Server Error
+          content:
+            application/vnd.hal+json:
+              schema:
+                type: string
+        "400":
+          description: Bad Request
+          content:
+            application/vnd.hal+json:
+              schema:
+                type: string
+        "204":
+          description: No Content
+          content:
+            application/vnd.hal+json:
+              schema:
+                $ref: "#/components/schemas/ResponseErrors"
+        "404":
+          description: Not Found
+          content:
+            application/vnd.hal+json:
+              schema:
+                $ref: "#/components/schemas/ResponseErrors"
+        "200":
+          description: OK
+          content:
+            application/vnd.hal+json:
+              schema:
+                $ref: "#/components/schemas/ProcessInstanceDto"
   /_/tenant:
     post:
       tags:
@@ -116,42 +159,37 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                tenant:
-                  type: string
-                attributes:
-                  $ref: "#/components/schemas/TenantAttributes"
+              $ref: "#/components/schemas/TenantAttributes"
         required: true
       responses:
-        "400":
-          description: Bad Request
-          content:
-            application/hal+json:
-              schema:
-                $ref: "#/components/schemas/ResponseErrors"
-        "204":
-          description: No Content
-          content:
-            application/hal+json:
-              schema:
-                $ref: "#/components/schemas/ResponseErrors"
         "500":
           description: Internal Server Error
           content:
-            application/hal+json:
+            application/vnd.hal+json:
+              schema:
+                type: string
+        "400":
+          description: Bad Request
+          content:
+            application/vnd.hal+json:
+              schema:
+                type: string
+        "204":
+          description: No Content
+          content:
+            application/vnd.hal+json:
               schema:
                 $ref: "#/components/schemas/ResponseErrors"
         "404":
           description: Not Found
           content:
-            application/hal+json:
+            application/vnd.hal+json:
               schema:
                 $ref: "#/components/schemas/ResponseErrors"
         "200":
           description: OK
           content:
-            application/hal+json:
+            application/vnd.hal+json:
               schema:
                 type: string
     delete:
@@ -164,38 +202,201 @@ paths:
         required: false
         schema:
           type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: string
       responses:
-        "400":
-          description: Bad Request
-          content:
-            application/hal+json:
-              schema:
-                $ref: "#/components/schemas/ResponseErrors"
-        "204":
-          description: No Content
-          content:
-            application/hal+json:
-              schema:
-                $ref: "#/components/schemas/ResponseErrors"
         "500":
           description: Internal Server Error
           content:
-            application/hal+json:
+            application/vnd.hal+json:
+              schema:
+                type: string
+        "400":
+          description: Bad Request
+          content:
+            application/vnd.hal+json:
+              schema:
+                type: string
+        "204":
+          description: No Content
+          content:
+            application/vnd.hal+json:
               schema:
                 $ref: "#/components/schemas/ResponseErrors"
         "404":
           description: Not Found
           content:
-            application/hal+json:
+            application/vnd.hal+json:
               schema:
                 $ref: "#/components/schemas/ResponseErrors"
         "200":
           description: OK
+  /process-definition:
+    get:
+      tags:
+      - process-definition-controller
+      operationId: getHistory
+      parameters:
+      - name: deploymentId
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: versionTag
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: maxResults
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+      responses:
+        "500":
+          description: Internal Server Error
+          content:
+            application/vnd.hal+json:
+              schema:
+                type: string
+        "400":
+          description: Bad Request
+          content:
+            application/vnd.hal+json:
+              schema:
+                type: string
+        "204":
+          description: No Content
+          content:
+            application/vnd.hal+json:
+              schema:
+                $ref: "#/components/schemas/ResponseErrors"
+        "404":
+          description: Not Found
+          content:
+            application/vnd.hal+json:
+              schema:
+                $ref: "#/components/schemas/ResponseErrors"
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProcessDefinitionDto"
+  /history/process-instance:
+    get:
+      tags:
+      - history-controller
+      operationId: getHistoryByProcessDefinition
+      parameters:
+      - name: processDefinitionId
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: sortBy
+        in: query
+        required: false
+        schema:
+          type: string
+          default: startTime
+      - name: sortOrder
+        in: query
+        required: false
+        schema:
+          type: string
+          default: asc
+      responses:
+        "500":
+          description: Internal Server Error
+          content:
+            application/vnd.hal+json:
+              schema:
+                type: string
+        "400":
+          description: Bad Request
+          content:
+            application/vnd.hal+json:
+              schema:
+                type: string
+        "204":
+          description: No Content
+          content:
+            application/vnd.hal+json:
+              schema:
+                $ref: "#/components/schemas/ResponseErrors"
+        "404":
+          description: Not Found
+          content:
+            application/vnd.hal+json:
+              schema:
+                $ref: "#/components/schemas/ResponseErrors"
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HistoricProcessInstanceDto"
+  /history/incident:
+    get:
+      tags:
+      - history-controller
+      operationId: getIncidentsByProcessInstance
+      parameters:
+      - name: processInstanceId
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: sortBy
+        in: query
+        required: false
+        schema:
+          type: string
+          default: incidentTimestamp
+      - name: sortOrder
+        in: query
+        required: false
+        schema:
+          type: string
+          default: asc
+      responses:
+        "500":
+          description: Internal Server Error
+          content:
+            application/vnd.hal+json:
+              schema:
+                type: string
+        "400":
+          description: Bad Request
+          content:
+            application/vnd.hal+json:
+              schema:
+                type: string
+        "204":
+          description: No Content
+          content:
+            application/vnd.hal+json:
+              schema:
+                $ref: "#/components/schemas/ResponseErrors"
+        "404":
+          description: Not Found
+          content:
+            application/vnd.hal+json:
+              schema:
+                $ref: "#/components/schemas/ResponseErrors"
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/IncidentDto"
   /admin:
     get:
       tags:
@@ -203,28 +404,28 @@ paths:
       summary: Actuator root web endpoint
       operationId: links
       responses:
-        "400":
-          description: Bad Request
-          content:
-            application/hal+json:
-              schema:
-                $ref: "#/components/schemas/ResponseErrors"
-        "204":
-          description: No Content
-          content:
-            application/hal+json:
-              schema:
-                $ref: "#/components/schemas/ResponseErrors"
         "500":
           description: Internal Server Error
           content:
-            application/hal+json:
+            application/vnd.hal+json:
+              schema:
+                type: string
+        "400":
+          description: Bad Request
+          content:
+            application/vnd.hal+json:
+              schema:
+                type: string
+        "204":
+          description: No Content
+          content:
+            application/vnd.hal+json:
               schema:
                 $ref: "#/components/schemas/ResponseErrors"
         "404":
           description: Not Found
           content:
-            application/hal+json:
+            application/vnd.hal+json:
               schema:
                 $ref: "#/components/schemas/ResponseErrors"
         "200":
@@ -258,28 +459,28 @@ paths:
       summary: Actuator web endpoint 'info'
       operationId: info
       responses:
-        "400":
-          description: Bad Request
-          content:
-            application/hal+json:
-              schema:
-                $ref: "#/components/schemas/ResponseErrors"
-        "204":
-          description: No Content
-          content:
-            application/hal+json:
-              schema:
-                $ref: "#/components/schemas/ResponseErrors"
         "500":
           description: Internal Server Error
           content:
-            application/hal+json:
+            application/vnd.hal+json:
+              schema:
+                type: string
+        "400":
+          description: Bad Request
+          content:
+            application/vnd.hal+json:
+              schema:
+                type: string
+        "204":
+          description: No Content
+          content:
+            application/vnd.hal+json:
               schema:
                 $ref: "#/components/schemas/ResponseErrors"
         "404":
           description: Not Found
           content:
-            application/hal+json:
+            application/vnd.hal+json:
               schema:
                 $ref: "#/components/schemas/ResponseErrors"
         "200":
@@ -301,71 +502,28 @@ paths:
       summary: Actuator web endpoint 'health'
       operationId: health
       responses:
-        "400":
-          description: Bad Request
-          content:
-            application/hal+json:
-              schema:
-                $ref: "#/components/schemas/ResponseErrors"
-        "204":
-          description: No Content
-          content:
-            application/hal+json:
-              schema:
-                $ref: "#/components/schemas/ResponseErrors"
         "500":
           description: Internal Server Error
           content:
-            application/hal+json:
+            application/vnd.hal+json:
+              schema:
+                type: string
+        "400":
+          description: Bad Request
+          content:
+            application/vnd.hal+json:
+              schema:
+                type: string
+        "204":
+          description: No Content
+          content:
+            application/vnd.hal+json:
               schema:
                 $ref: "#/components/schemas/ResponseErrors"
         "404":
           description: Not Found
           content:
-            application/hal+json:
-              schema:
-                $ref: "#/components/schemas/ResponseErrors"
-        "200":
-          description: OK
-          content:
-            application/vnd.spring-boot.actuator.v3+json:
-              schema:
-                type: object
-            application/vnd.spring-boot.actuator.v2+json:
-              schema:
-                type: object
-            application/json:
-              schema:
-                type: object
-  /admin/health/**:
-    get:
-      tags:
-      - Actuator
-      summary: Actuator web endpoint 'health-path'
-      operationId: health-path
-      responses:
-        "400":
-          description: Bad Request
-          content:
-            application/hal+json:
-              schema:
-                $ref: "#/components/schemas/ResponseErrors"
-        "204":
-          description: No Content
-          content:
-            application/hal+json:
-              schema:
-                $ref: "#/components/schemas/ResponseErrors"
-        "500":
-          description: Internal Server Error
-          content:
-            application/hal+json:
-              schema:
-                $ref: "#/components/schemas/ResponseErrors"
-        "404":
-          description: Not Found
-          content:
-            application/hal+json:
+            application/vnd.hal+json:
               schema:
                 $ref: "#/components/schemas/ResponseErrors"
         "200":
@@ -402,34 +560,34 @@ paths:
         schema:
           type: string
       responses:
-        "400":
-          description: Bad Request
-          content:
-            application/hal+json:
-              schema:
-                $ref: "#/components/schemas/ResponseErrors"
-        "204":
-          description: No Content
-          content:
-            application/hal+json:
-              schema:
-                $ref: "#/components/schemas/ResponseErrors"
         "500":
           description: Internal Server Error
           content:
-            application/hal+json:
+            application/vnd.hal+json:
+              schema:
+                type: string
+        "400":
+          description: Bad Request
+          content:
+            application/vnd.hal+json:
+              schema:
+                type: string
+        "204":
+          description: No Content
+          content:
+            application/vnd.hal+json:
               schema:
                 $ref: "#/components/schemas/ResponseErrors"
         "404":
           description: Not Found
           content:
-            application/hal+json:
+            application/vnd.hal+json:
               schema:
                 $ref: "#/components/schemas/ResponseErrors"
         "200":
           description: OK
           content:
-            application/hal+json:
+            application/vnd.hal+json:
               schema:
                 type: object
   /_/jsonSchemas:
@@ -454,41 +612,39 @@ paths:
         schema:
           type: string
       responses:
-        "400":
-          description: Bad Request
-          content:
-            application/hal+json:
-              schema:
-                $ref: "#/components/schemas/ResponseErrors"
-        "204":
-          description: No Content
-          content:
-            application/hal+json:
-              schema:
-                $ref: "#/components/schemas/ResponseErrors"
         "500":
           description: Internal Server Error
           content:
-            application/hal+json:
+            application/vnd.hal+json:
+              schema:
+                type: string
+        "400":
+          description: Bad Request
+          content:
+            application/vnd.hal+json:
+              schema:
+                type: string
+        "204":
+          description: No Content
+          content:
+            application/vnd.hal+json:
               schema:
                 $ref: "#/components/schemas/ResponseErrors"
         "404":
           description: Not Found
           content:
-            application/hal+json:
+            application/vnd.hal+json:
               schema:
                 $ref: "#/components/schemas/ResponseErrors"
         "200":
           description: OK
           content:
-            application/hal+json:
+            application/vnd.hal+json:
               schema:
                 type: object
 components:
   schemas:
     Error:
-      required:
-      - message
       type: object
       properties:
         message:
@@ -501,6 +657,8 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Parameter"
+      required:
+      - message
     Parameter:
       type: object
       properties:
@@ -520,20 +678,74 @@ components:
           format: int32
     JsonNode:
       type: object
+      properties:
+        empty:
+          type: boolean
+        array:
+          type: boolean
+        "null":
+          type: boolean
+        object:
+          type: boolean
+        float:
+          type: boolean
+        valueNode:
+          type: boolean
+        container:
+          type: boolean
+        missingNode:
+          type: boolean
+        nodeType:
+          type: string
+          enum:
+          - ARRAY
+          - BINARY
+          - BOOLEAN
+          - MISSING
+          - "NULL"
+          - NUMBER
+          - OBJECT
+          - POJO
+          - STRING
+        string:
+          type: boolean
+        integralNumber:
+          type: boolean
+        pojo:
+          type: boolean
+        floatingPointNumber:
+          type: boolean
+        short:
+          type: boolean
+        int:
+          type: boolean
+        long:
+          type: boolean
+        double:
+          type: boolean
+        bigDecimal:
+          type: boolean
+        bigInteger:
+          type: boolean
+        textual:
+          type: boolean
+          deprecated: true
+        boolean:
+          type: boolean
+        binary:
+          type: boolean
+        number:
+          type: boolean
+        embeddedValue:
+          type: boolean
     Node:
-      required:
-      - name
       type: object
       properties:
         id:
           type: string
         name:
-          maxLength: 64
-          minLength: 3
           type: string
         description:
-          maxLength: 512
-          minLength: 0
           type: string
         deserializeAs:
           type: string
@@ -548,32 +760,30 @@ components:
         asyncBefore:
           type: boolean
     Workflow:
-      required:
-      - name
-      - versionTag
       type: object
       properties:
         id:
           type: string
         active:
           type: boolean
+        checksum:
+          type: string
+        createdOn:
+          type: string
+          format: date-time
         deploymentId:
           type: string
         description:
-          maxLength: 512
-          minLength: 0
           type: string
         historyTimeToLive:
-          minimum: 0
           type: integer
           format: int32
+          minimum: 0
         initialContext:
           type: object
           additionalProperties:
             $ref: "#/components/schemas/JsonNode"
         name:
-          maxLength: 64
-          minLength: 4
           type: string
         nodes:
           type: array
@@ -581,9 +791,42 @@ components:
             $ref: "#/components/schemas/Node"
         setup:
           $ref: "#/components/schemas/Setup"
+        updatedOn:
+          type: string
+          format: date-time
         versionTag:
-          maxLength: 64
-          minLength: 1
+          type: string
+    AtomLink:
+      type: object
+      properties:
+        method:
+          type: string
+        href:
+          type: string
+        rel:
+          type: string
+    ProcessInstanceDto:
+      type: object
+      properties:
+        links:
+          type: array
+          items:
+            $ref: "#/components/schemas/AtomLink"
+        id:
+          type: string
+        definitionId:
+          type: string
+        businessKey:
+          type: string
+        caseInstanceId:
+          type: string
+        ended:
+          type: boolean
+        suspended:
+          type: boolean
+        tenantId:
+          type: string
+        definitionKey:
           type: string
     TenantAttributes:
       type: object
@@ -591,6 +834,121 @@ components:
         moduleTo:
           type: string
         moduleFrom:
+          type: string
+    ProcessDefinitionDto:
+      type: object
+      properties:
+        id:
+          type: string
+        key:
+          type: string
+        category:
+          type: string
+        description:
+          type: string
+        name:
+          type: string
+        version:
+          type: integer
+          format: int32
+        resource:
+          type: string
+        deploymentId:
+          type: string
+        diagram:
+          type: string
+        suspended:
+          type: boolean
+        tenantId:
+          type: string
+        versionTag:
+          type: string
+        historyTimeToLive:
+          type: integer
+          format: int32
+        startableInTasklist:
+          type: boolean
+    HistoricProcessInstanceDto:
+      type: object
+      properties:
+        id:
+          type: string
+        businessKey:
+          type: string
+        processDefinitionId:
+          type: string
+        processDefinitionKey:
+          type: string
+        processDefinitionName:
+          type: string
+        processDefinitionVersion:
+          type: integer
+          format: int32
+        startTime:
+          type: string
+          format: date-time
+        endTime:
+          type: string
+          format: date-time
+        removalTime:
+          type: string
+          format: date-time
+        durationInMillis:
+          type: integer
+          format: int64
+        startUserId:
+          type: string
+        startActivityId:
+          type: string
+        deleteReason:
+          type: string
+        rootProcessInstanceId:
+          type: string
+        superProcessInstanceId:
+          type: string
+        superCaseInstanceId:
+          type: string
+        caseInstanceId:
+          type: string
+        tenantId:
+          type: string
+        state:
+          type: string
+        restartedProcessInstanceId:
+          type: string
+    IncidentDto:
+      type: object
+      properties:
+        id:
+          type: string
+        processDefinitionId:
+          type: string
+        processInstanceId:
+          type: string
+        executionId:
+          type: string
+        incidentTimestamp:
+          type: string
+          format: date-time
+        incidentType:
+          type: string
+        activityId:
+          type: string
+        failedActivityId:
+          type: string
+        causeIncidentId:
+          type: string
+        rootCauseIncidentId:
+          type: string
+        configuration:
+          type: string
+        incidentMessage:
+          type: string
+        tenantId:
+          type: string
+        jobDefinitionId:
+          type: string
+        annotation:
           type: string
     Link:
       type: object
@@ -611,4 +969,3 @@ components:
           type: string
         templated:
           type: boolean
-

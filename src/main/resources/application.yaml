@@ -259,7 +259,9 @@ tenant:
   tenantless-paths:
     - /camunda/ui/
     - /camunda/operaton
-    - api-docs.yaml
+    - /api-docs
+    - /api-docs.yaml
+    - /v3/api-docs
 
 okapi.url: ${OKAPI_URL:http://localhost:9130}
 
