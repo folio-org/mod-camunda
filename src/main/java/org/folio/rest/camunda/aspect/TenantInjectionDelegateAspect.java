@@ -5,6 +5,7 @@ import java.sql.SQLException;
 import javax.sql.DataSource;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.annotation.Before;
+import org.folio.rest.camunda.provisioner.OperatonTenantProvisioner;
 import org.folio.spring.tenant.config.JpaPropertiesHibernateConfig;
 import org.folio.spring.tenant.exception.InvalidTenantException;
 import org.folio.spring.tenant.exception.NoTenantException;
@@ -28,6 +29,8 @@ public class TenantInjectionDelegateAspect {
 
   private final JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig;
 
+  private final OperatonTenantProvisioner operatonTenantProvisioner;
+
   private final SchemaService schemaService;
 
   /**
@@ -35,15 +38,17 @@ public class TenantInjectionDelegateAspect {
    *
    * @param dataSource                   The data source.
    * @param jpaPropertiesHibernateConfig The JPA hibernate config.
+   * @param operatonTenantProvisioner    The tenant provisioner.
    * @param schemaService                The schema service.
    */
   public TenantInjectionDelegateAspect(
     DataSource dataSource, JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig,
-    @Lazy SchemaService schemaService
+    OperatonTenantProvisioner operatonTenantProvisioner, @Lazy SchemaService schemaService
   ) {
 
     this.dataSource = dataSource;
     this.jpaPropertiesHibernateConfig = jpaPropertiesHibernateConfig;
+    this.operatonTenantProvisioner = operatonTenantProvisioner;
     this.schemaService = schemaService;
   }
 
@@ -85,7 +90,9 @@ public class TenantInjectionDelegateAspect {
     ThreadLocalStorage.setTenant(tenant);
 
     try {
-      schemaService.ensureSchemaExists(dataSource, schema, tenant);
+      if (schemaService.ensureSchemaExists(dataSource, schema, tenant)) {
+        operatonTenantProvisioner.provision(dataSource);
+      }
     } catch (SQLException e) {
       LOG.error("Failed to ensure schema '{}' exists for tenant '{}' and thread '{}'.", schema, tenant, Thread.currentThread().threadId());
 

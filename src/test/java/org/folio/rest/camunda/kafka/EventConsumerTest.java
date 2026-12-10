@@ -14,6 +14,7 @@ import java.util.HashMap;
 import java.util.stream.Stream;
 import javax.sql.DataSource;
 import org.folio.rest.camunda.manager.TenantEngineManager;
+import org.folio.rest.camunda.provisioner.OperatonTenantProvisioner;
 import org.folio.spring.messaging.model.Event;
 import org.folio.spring.tenant.config.JpaPropertiesHibernateConfig;
 import org.folio.spring.tenant.service.SchemaService;
@@ -50,6 +51,9 @@ class EventConsumerTest {
   private MessageCorrelationBuilder messageCorrelationBuilder;
 
   @Mock
+  private OperatonTenantProvisioner operatonTenantProvisioner;
+
+  @Mock
   private ProcessInstance processInstance;
 
   @Mock
@@ -66,7 +70,7 @@ class EventConsumerTest {
   @BeforeEach
   void beforeEach() {
     mapper = spy(MapperHelper.build());
-    eventConsumer = spy(new EventConsumer(dataSource, jpaPropertiesHibernateConfig, mapper, schemaService, tenantEngineManager));
+    eventConsumer = spy(new EventConsumer(dataSource, jpaPropertiesHibernateConfig, mapper, operatonTenantProvisioner, schemaService, tenantEngineManager));
   }
 
   @ParameterizedTest

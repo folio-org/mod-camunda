@@ -58,7 +58,6 @@ public class OperatonTenantProvisioner implements TenantProvisioner {
   @SuppressWarnings("java:S2077") // Suppress "Make sure using dynamically formatted SQL query is safe here" false positive because schema is validated using the SchemaUtility.
   @Override
   public void provision(DataSource dataSource) throws SQLException {
-    System.out.print("\n\n\nDEBUG: provisioner for mod-camunda is called.\n\n\n");
 
     try (final Connection connection = dataSource.getConnection()) {
       final String baseSchema = jpaPropertiesHibernateConfig.getDefaultSchema();
@@ -81,22 +80,16 @@ public class OperatonTenantProvisioner implements TenantProvisioner {
 
           while (resultSet.next()) {
             final String foundSchema = resultSet.getString(1);
-
             final String tenant = foundSchema.replaceFirst(String.format("%s$", schema), "");
 
-            if (tenantConfig.getInitializeTenants()) {
-              schemaService.initializeTenantSchema(dataSource, tenant, foundSchema);
-            } else {
-              schemaService.setTenantSchemaState(
-                tenant,
-                schemaService.schemaExists(connection, schema)
-                  ? SchemaState.EXISTS
-                  : SchemaState.NONE
-                );
-            }
+            schemaService.mapTenantSchemaState(tenant, (key, value) -> {
+              // Build the engine for provisioning.
+              if (!SchemaState.PROVISIONED.equals(value)) {
+                tenantEngineManager.getEngine(tenant);
+              }
 
-            // Build the engine.
-            tenantEngineManager.getEngine(tenant);
+              return SchemaState.PROVISIONED;
+            });
           }
         }
       }

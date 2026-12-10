@@ -7,10 +7,12 @@ import static org.mockito.Mockito.verify;
 import static org.springframework.test.util.ReflectionTestUtils.getField;
 import static org.springframework.test.util.ReflectionTestUtils.setField;
 
+import javax.sql.DataSource;
 import org.folio.rest.camunda.manager.TenantEngineManager;
 import org.folio.rest.camunda.resolver.ScriptEngineResolver;
 import org.folio.spring.tenant.config.JpaPropertiesHibernateConfig;
 import org.folio.spring.tenant.config.TenantConfig;
+import org.folio.spring.tenant.service.SchemaService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -22,11 +24,17 @@ import org.operaton.bpm.engine.impl.cfg.ProcessEngineConfigurationImpl;
 @ExtendWith(MockitoExtension.class)
 class CamundaEngineConfigTest {
 
+  @Mock
+  private DataSource dataSource;
+
   @Spy
   private ProcessEngineConfigurationImpl processEngineConfiguration;
 
   @Mock
   private JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig;
+
+  @Mock
+  private SchemaService schemaService;
 
   @Mock
   private TenantConfig tenantConfig;
@@ -38,7 +46,7 @@ class CamundaEngineConfigTest {
 
   @BeforeEach
   void beforeEach() {
-    camundaProcessEngineConfig = new CamundaProcessEngineConfig(jpaPropertiesHibernateConfig, tenantConfig, tenantEngineManager);
+    camundaProcessEngineConfig = new CamundaProcessEngineConfig(dataSource, jpaPropertiesHibernateConfig, schemaService, tenantConfig, tenantEngineManager);
   }
 
   @Test

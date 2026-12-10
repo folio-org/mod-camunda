@@ -5,6 +5,7 @@ import java.sql.SQLException;
 import java.util.Map;
 import javax.sql.DataSource;
 import org.folio.rest.camunda.manager.TenantEngineManager;
+import org.folio.rest.camunda.provisioner.OperatonTenantProvisioner;
 import org.folio.spring.messaging.model.Event;
 import org.folio.spring.tenant.config.JpaPropertiesHibernateConfig;
 import org.folio.spring.tenant.exception.InvalidTenantException;
@@ -21,6 +22,9 @@ import org.springframework.stereotype.Component;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
+/**
+ * Kafka event consumer.
+ */
 @Component
 public class EventConsumer {
 
@@ -32,6 +36,8 @@ public class EventConsumer {
 
   private final JsonMapper mapper;
 
+  private final OperatonTenantProvisioner operatonTenantProvisioner;
+
   private final SchemaService schemaService;
 
   private final TenantEngineManager tenantEngineManager;
@@ -42,17 +48,20 @@ public class EventConsumer {
    * @param dataSource                   The data source.
    * @param jpaPropertiesHibernateConfig The JPA hibernate config.
    * @param mapper                       The JSON mapper.
+   * @param operatonTenantProvisioner    The tenant provisioner.
    * @param schemaService                The schema service.
    * @param tenantEngineManager          The tenant engine manager.
    */
   public EventConsumer(
     DataSource dataSource, JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig,
-    JsonMapper mapper, SchemaService schemaService, TenantEngineManager tenantEngineManager
+    JsonMapper mapper, OperatonTenantProvisioner operatonTenantProvisioner,
+    SchemaService schemaService, TenantEngineManager tenantEngineManager
   ) {
 
     this.dataSource = dataSource;
     this.jpaPropertiesHibernateConfig = jpaPropertiesHibernateConfig;
     this.mapper = mapper;
+    this.operatonTenantProvisioner = operatonTenantProvisioner;
     this.schemaService = schemaService;
     this.tenantEngineManager = tenantEngineManager;
   }
@@ -86,7 +95,9 @@ public class EventConsumer {
 
     try {
       try {
-        schemaService.ensureSchemaExists(dataSource, schema, tenant);
+        if (schemaService.ensureSchemaExists(dataSource, schema, tenant)) {
+          operatonTenantProvisioner.provision(dataSource);
+        }
       } catch (SQLException e) {
         LOG.error("Failed to ensure schema '{}' exists for tenant '{}' and thread '{}'.", schema, tenant, Thread.currentThread().threadId());
 

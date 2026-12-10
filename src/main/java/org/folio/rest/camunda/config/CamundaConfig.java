@@ -3,10 +3,12 @@ package org.folio.rest.camunda.config;
 import java.lang.reflect.Proxy;
 import java.time.Clock;
 import java.util.concurrent.ConcurrentHashMap;
+import javax.sql.DataSource;
 import org.folio.rest.camunda.manager.TenantEngineManager;
 import org.folio.rest.camunda.provider.LoggerProvider;
 import org.folio.spring.tenant.config.JpaPropertiesHibernateConfig;
 import org.folio.spring.tenant.config.TenantConfig;
+import org.folio.spring.tenant.service.SchemaService;
 import org.operaton.bpm.engine.FormService;
 import org.operaton.bpm.engine.HistoryService;
 import org.operaton.bpm.engine.IdentityService;
@@ -89,9 +91,12 @@ public class CamundaConfig {
 
   @Bean
   @Order(Ordering.DEFAULT_ORDER + 1)
-  static ProcessEnginePlugin processEnginePlugin(JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig, TenantConfig tenantConfig, TenantEngineManager tenantEngineManager) {
+  static ProcessEnginePlugin processEnginePlugin(
+    DataSource dataSource, JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig,
+    SchemaService schemaService, TenantConfig tenantConfig, TenantEngineManager tenantEngineManager
+  ) {
 
-    return new CamundaProcessEngineConfig(jpaPropertiesHibernateConfig, tenantConfig, tenantEngineManager);
+    return new CamundaProcessEngineConfig(dataSource, jpaPropertiesHibernateConfig, schemaService, tenantConfig, tenantEngineManager);
   }
 
   @Bean
