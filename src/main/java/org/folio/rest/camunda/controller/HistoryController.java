@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/history")
+@RequestMapping("/camunda/history")
 public class HistoryController {
 
   private final WorkflowHistoryService historyService;

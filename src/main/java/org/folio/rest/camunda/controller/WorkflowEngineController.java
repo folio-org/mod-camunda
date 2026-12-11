@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/workflow-engine/workflows")
+@RequestMapping("/camunda/workflow-engine/workflows")
 public class WorkflowEngineController {
 
   private static final Logger LOG = LoggerFactory.getLogger(WorkflowEngineController.class);

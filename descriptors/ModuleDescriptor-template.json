@@ -153,7 +153,7 @@
       "handlers" : [
         {
           "methods" : [ "GET" ],
-          "pathPattern": "/camunda/_/jsonSchemas"
+          "pathPattern": "/_/jsonSchemas"
         }
       ]
     },
@@ -164,7 +164,7 @@
       "handlers" : [
         {
           "methods" : [ "GET" ],
-          "pathPattern": "/camunda/_/ramls"
+          "pathPattern": "/_/ramls"
         }
       ]
     },
@@ -175,7 +175,7 @@
       "handlers" : [
         {
           "methods" : [ "POST", "DELETE" ],
-          "pathPattern": "/camunda/_/tenant"
+          "pathPattern": "/_/tenant"
         }
       ]
     }

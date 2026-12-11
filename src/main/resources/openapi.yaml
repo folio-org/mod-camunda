@@ -3,7 +3,7 @@ info:
   title: OpenAPI definition
   version: v0
 servers:
-- url: http://localhost:9000/camunda
+- url: http://localhost:9000
   description: Generated server url
 tags:
 - name: Actuator
@@ -12,7 +12,7 @@ tags:
     description: Spring Boot Actuator Web API Documentation
     url: https://docs.spring.io/spring-boot/docs/current/actuator-api/html/
 paths:
-  /workflow-engine/workflows/deactivate:
+  /camunda/workflow-engine/workflows/deactivate:
     post:
       tags:
       - workflow-engine-controller
@@ -54,7 +54,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Workflow"
-  /workflow-engine/workflows/activate:
+  /camunda/workflow-engine/workflows/activate:
     post:
       tags:
       - workflow-engine-controller
@@ -96,7 +96,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Workflow"
-  /process-definition/{id}/start:
+  /camunda/process-definition/{id}/start:
     post:
       tags:
       - process-definition-controller
@@ -229,7 +229,7 @@ paths:
                 $ref: "#/components/schemas/ResponseErrors"
         "200":
           description: OK
-  /process-definition:
+  /camunda/process-definition:
     get:
       tags:
       - process-definition-controller
@@ -285,7 +285,7 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ProcessDefinitionDto"
-  /history/process-instance:
+  /camunda/history/process-instance:
     get:
       tags:
       - history-controller
@@ -341,7 +341,7 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/HistoricProcessInstanceDto"
-  /history/incident:
+  /camunda/history/incident:
     get:
       tags:
       - history-controller

@@ -30,7 +30,9 @@ server:
 spring:
   application.name: mod-camunda
   codec.max-in-memory-size: 16777216
+
   data.rest:
+    base-path: /camunda
     returnBodyOnCreate: true
     returnBodyOnUpdate: true
 
@@ -249,7 +251,16 @@ tenant:
 
   domain-packages:
 
-   H2 schema scripts.
+  # These paths are "startsWith" pattern matching paths.
+  tenantless-paths:
+    - /_/
+    - /camunda/ui/
+    - /camunda/operaton
+    - /api-docs
+    - /api-docs.yaml
+    - /v3/api-docs
+
+  # H2 schema scripts.
   schema-scripts:
     - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.engine.sql
     - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.history.sql
@@ -258,11 +269,6 @@ tenant:
     - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.case.history.sql
     - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.decision.engine.sql
     - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.decision.history.sql
-
-  # These paths are "startsWith" pattern matching paths.
-  tenantless-paths:
-    - /camunda/ui/
-    - /camunda/operaton
 
 okapi.url: ${OKAPI_URL:http://localhost:9130}
 

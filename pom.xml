@@ -696,7 +696,7 @@
             <artifactId>springdoc-openapi-maven-plugin</artifactId>
 
             <configuration>
-              <apiDocsUrl>http://localhost:${openapi.server.port}/camunda/api-docs.yaml</apiDocsUrl>
+              <apiDocsUrl>http://localhost:${openapi.server.port}/api-docs.yaml</apiDocsUrl>
               <outputFileName>openapi.yaml</outputFileName>
               <outputDir>src/main/resources/</outputDir>
               <skip>false</skip>
