@@ -8,12 +8,12 @@
       "handlers": [
         {
           "methods": ["GET"],
-          "pathPattern": "/camunda/history/process-instance",
+          "pathPattern": "/camunda/camunda/history/process-instance",
           "permissionsRequired": ["camunda.history_process_instance.collection.get"]
         },
         {
           "methods": ["GET"],
-          "pathPattern": "/camunda/history/incident",
+          "pathPattern": "/camunda/camunda/history/incident",
           "permissionsRequired": ["camunda.history_incident.collection.get"]
         }
       ]
@@ -24,22 +24,22 @@
       "handlers": [
         {
           "methods": ["GET"],
-          "pathPattern": "/camunda/deployment",
+          "pathPattern": "/camunda/camunda/deployment",
           "permissionsRequired": ["camunda.process.collection.get"]
         },
         {
           "methods": ["GET"],
-          "pathPattern": "/camunda/deployment/{id}",
+          "pathPattern": "/camunda/camunda/deployment/{id}",
           "permissionsRequired": ["camunda.process.item.get"]
         },
         {
           "methods": ["POST"],
-          "pathPattern": "/camunda/deployment/create",
+          "pathPattern": "/camunda/camunda/deployment/create",
           "permissionsRequired": ["camunda.process.item.post"]
         },
         {
           "methods": ["DELETE"],
-          "pathPattern": "/camunda/deployment/{id}",
+          "pathPattern": "/camunda/camunda/deployment/{id}",
           "permissionsRequired": ["camunda.process.item.delete"]
         }
       ]
@@ -50,22 +50,22 @@
       "handlers": [
         {
           "methods": ["GET"],
-          "pathPattern": "/camunda/process-definition",
+          "pathPattern": "/camunda/camunda/process-definition",
           "permissionsRequired": ["camunda.process_definition.collection.get"]
         },
         {
           "methods": ["GET"],
-          "pathPattern": "/camunda/process-definition/{id}",
+          "pathPattern": "/camunda/camunda/process-definition/{id}",
           "permissionsRequired": ["camunda.process_definition.item.get"]
         },
         {
           "methods": ["POST"],
-          "pathPattern": "/camunda/process-definition/{id}/start",
+          "pathPattern": "/camunda/camunda/process-definition/{id}/start",
           "permissionsRequired": ["camunda.process_definition.start.post"]
         },
         {
           "methods": ["POST"],
-          "pathPattern": "/camunda/process-definition/key/{key}/tenant-id/{tenant-id}/start",
+          "pathPattern": "/camunda/camunda/process-definition/key/{key}/tenant-id/{tenant-id}/start",
           "permissionsRequired": ["camunda.process_definition_key.start.post"]
         }
       ]
@@ -76,12 +76,12 @@
       "handlers": [
         {
           "methods": ["GET"],
-          "pathPattern": "/camunda/decision-definition",
+          "pathPattern": "/camunda/camunda/decision-definition",
           "permissionsRequired": ["camunda.decision_definition.collection.get"]
         },
         {
           "methods": ["GET"],
-          "pathPattern": "/camunda/decision-definition/{id}",
+          "pathPattern": "/camunda/camunda/decision-definition/{id}",
           "permissionsRequired": ["camunda.decision_definition.item.get"]
         }
       ]
@@ -92,27 +92,27 @@
       "handlers": [
         {
           "methods": ["GET"],
-          "pathPattern": "/camunda/task",
+          "pathPattern": "/camunda/camunda/task",
           "permissionsRequired": ["camunda.task.collection.get"]
         },
         {
           "methods": ["GET"],
-          "pathPattern": "/camunda/task/{id}",
+          "pathPattern": "/camunda/camunda/task/{id}",
           "permissionsRequired": ["camunda.task.item.get"]
         },
         {
           "methods": ["POST"],
-          "pathPattern": "/camunda/task/{id}/claim",
+          "pathPattern": "/camunda/camunda/task/{id}/claim",
           "permissionsRequired": ["camunda.task_claim.item.post"]
         },
         {
           "methods": ["POST"],
-          "pathPattern": "/camunda/task/{id}/unclaim",
+          "pathPattern": "/camunda/camunda/task/{id}/unclaim",
           "permissionsRequired": ["camunda.task_unclaim.item.post"]
         },
         {
           "methods": ["POST"],
-          "pathPattern": "/camunda/task/{id}/complete",
+          "pathPattern": "/camunda/camunda/task/{id}/complete",
           "permissionsRequired": ["camunda.task_complete.item.post"]
         }
       ]
@@ -123,7 +123,7 @@
       "handlers": [
         {
           "methods": ["POST"],
-          "pathPattern": "/camunda/message",
+          "pathPattern": "/camunda/camunda/message",
           "permissionsRequired": ["camunda.message.item.post"]
         }
       ]
@@ -134,13 +134,13 @@
       "handlers": [
         {
           "methods": ["POST"],
-          "pathPattern": "/workflow-engine/workflows/activate",
+          "pathPattern": "/camunda/workflow-engine/workflows/activate",
           "permissionsRequired": ["camunda.workflow_engine_workflows_activate.item.post"],
           "permissionsDesired": ["camunda.workflow-engine.workflows.*"]
         },
         {
           "methods": ["POST"],
-          "pathPattern": "/workflow-engine/workflows/deactivate",
+          "pathPattern": "/camunda/workflow-engine/workflows/deactivate",
           "permissionsRequired": ["camunda.workflow_engine_workflows_deactivate.item.post"],
           "permissionsDesired": ["camunda.workflow-engine.workflows.*"]
         }
@@ -153,7 +153,7 @@
       "handlers" : [
         {
           "methods" : [ "GET" ],
-          "pathPattern" : "/_/jsonSchemas"
+          "pathPattern": "/camunda/_/jsonSchemas"
         }
       ]
     },
@@ -164,7 +164,7 @@
       "handlers" : [
         {
           "methods" : [ "GET" ],
-          "pathPattern" : "/_/ramls"
+          "pathPattern": "/camunda/_/ramls"
         }
       ]
     },
@@ -175,7 +175,7 @@
       "handlers" : [
         {
           "methods" : [ "POST", "DELETE" ],
-          "pathPattern" : "/_/tenant"
+          "pathPattern": "/camunda/_/tenant"
         }
       ]
     }
