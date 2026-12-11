@@ -23,6 +23,7 @@ import org.folio.rest.camunda.config.FolioGatewayConfig;
 import org.folio.rest.camunda.exception.FolioAuthException;
 import org.folio.rest.camunda.model.FolioEnvDefaultsItem;
 import org.folio.rest.camunda.record.FolioErrorsRecord;
+import org.folio.rest.camunda.registry.TenantFolioEnvConfigRegistry;
 import org.folio.rest.camunda.request.FolioLoginRequest;
 import org.folio.rest.camunda.response.FolioLoginResponse;
 import org.folio.rest.camunda.utility.ClockUtility;
@@ -111,19 +112,23 @@ public class FolioTokenCache {
 
   private final TenantConfig tenantConfig;
 
+  private final TenantFolioEnvConfigRegistry tenantFolioEnvConfigRegistry;
+
   /**
    * Class constructor.
    *
-   * @param clockUtility     The clock utility.
-   * @param FolioClient      The FOLIO client.
-   * @param folioEnvConfig   The FOLIO environment configuration.
-   * @param folioTokenConfig The FOLIO token configuration.
-   * @param mapper           The JSON mapper.
-   * @param tenantProperties The FOLIO tenant configuration.
+   * @param clockUtility                 The clock utility.
+   * @param FolioClient                  The FOLIO client.
+   * @param folioEnvConfig               The FOLIO environment configuration.
+   * @param folioTokenConfig             The FOLIO token configuration.
+   * @param mapper                       The JSON mapper.
+   * @param tenantConfig                 The FOLIO tenant configuration.
+   * @param tenantFolioEnvConfigRegistry The FolioEnvConfig registry.
    */
   public FolioTokenCache(
     ClockUtility clockUtility, FolioClient folioClient, FolioEnvConfig folioEnvConfig,
-    FolioGatewayConfig folioGatewayConfig, JsonMapper mapper, TenantConfig tenantConfig
+    FolioGatewayConfig folioGatewayConfig, JsonMapper mapper,
+    TenantConfig tenantConfig, TenantFolioEnvConfigRegistry tenantFolioEnvConfigRegistry
   ) {
 
     this.clockUtility = clockUtility;
@@ -132,6 +137,7 @@ public class FolioTokenCache {
     this.folioGatewayConfig = folioGatewayConfig;
     this.mapper = mapper;
     this.tenantConfig = tenantConfig;
+    this.tenantFolioEnvConfigRegistry = tenantFolioEnvConfigRegistry;
   }
 
   /**
@@ -168,6 +174,7 @@ public class FolioTokenCache {
   @PostConstruct
   public void postConstruct() {
 
+    // This is about setting the template defaults rather than the per tenant defaults.
     folioEnvConfig.initializeItem(new FolioEnvDefaultsItem(true, FOLIO_ACCESS_TOKEN, SECURE, null));
     folioEnvConfig.initializeItem(new FolioEnvDefaultsItem(true, FOLIO_ACCESS_TOKEN_EXPIRE, LITERAL, null));
     folioEnvConfig.initializeItem(new FolioEnvDefaultsItem(true, FOLIO_REFRESH_TOKEN, SECURE, null));
@@ -187,7 +194,10 @@ public class FolioTokenCache {
    */
   public String verifyTokens(final DelegateExecution execution) {
 
-    final String accessValue = folioEnvConfig.retrieveItemValue(FOLIO_ACCESS_TOKEN_EXPIRE);
+    final String tenant = execution.getTenantId();
+    final FolioEnvConfig tenantEnvConfig = tenantFolioEnvConfigRegistry.getConfig(tenant);
+
+    final String accessValue = tenantEnvConfig.retrieveItemValue(FOLIO_ACCESS_TOKEN_EXPIRE);
     final long accessTimestamp = accessValue == null ? 0L : Long.parseLong(accessValue);
     final Instant accessInstant = Instant.ofEpochMilli(accessTimestamp);
     final ZonedDateTime accessExpire = ZonedDateTime.ofInstant(accessInstant, Clock.systemDefaultZone().getZone());
@@ -206,24 +216,25 @@ public class FolioTokenCache {
     );
 
     if (useCache) {
-      return folioEnvConfig.retrieveItemValue(FOLIO_ACCESS_TOKEN);
+      return tenantEnvConfig.retrieveItemValue(FOLIO_ACCESS_TOKEN);
     }
 
-    final String folioUser = folioEnvConfig.retrieveItemValue(FOLIO_USER);
-    final String gatewayUrl = folioEnvConfig.retrieveItemValue(GATEWAY_URL);
-    final String loginPath = folioEnvConfig.retrieveItemValue(FOLIO_LOGIN_PATH);
+    final String folioUser = tenantEnvConfig.retrieveItemValue(FOLIO_USER);
+    final String gatewayUrl = tenantEnvConfig.retrieveItemValue(GATEWAY_URL);
+    final String loginPath = tenantEnvConfig.retrieveItemValue(FOLIO_LOGIN_PATH);
 
     requestTokens(execution, gatewayUrl, loginPath, folioUser, tenantId); 
 
-    return folioEnvConfig.retrieveItemValue(FOLIO_ACCESS_TOKEN);
+    return tenantEnvConfig.retrieveItemValue(FOLIO_ACCESS_TOKEN);
   }
 
   /**
    * Extract the FOLIO tokens from the list of headers.
    *
+   * @param tenant  The tenant name.
    * @param headers An array of cookie headers. This is usually `Set-Cookie` headers.
    */
-  private void extractFolioTokensByName(List<String> headers) {
+  private void extractFolioTokensByName(String tenant, List<String> headers) {
 
     boolean foundAccess = false;
     boolean foundRefresh = false;
@@ -253,13 +264,14 @@ public class FolioTokenCache {
 
       if (isAccess != null && token != null && expires != null) {
         final ZonedDateTime expire = DateTimeUtility.parseZonedDateTime(expires);
+        final FolioEnvConfig tenantEnvConfig = tenantFolioEnvConfigRegistry.getConfig(tenant);
 
         if (Boolean.TRUE.equals(isAccess)) {
-          folioEnvConfig.changeItemValue(FOLIO_ACCESS_TOKEN, "" + token);
-          folioEnvConfig.changeItemValue(FOLIO_ACCESS_TOKEN_EXPIRE, "" + expire.toInstant().toEpochMilli());
+          tenantEnvConfig.changeItemValue(FOLIO_ACCESS_TOKEN, "" + token);
+          tenantEnvConfig.changeItemValue(FOLIO_ACCESS_TOKEN_EXPIRE, "" + expire.toInstant().toEpochMilli());
         } else {
-          folioEnvConfig.changeItemValue(FOLIO_REFRESH_TOKEN, "" + token);
-          folioEnvConfig.changeItemValue(FOLIO_REFRESH_TOKEN_EXPIRE, "" + expire.toInstant().toEpochMilli());
+          tenantEnvConfig.changeItemValue(FOLIO_REFRESH_TOKEN, "" + token);
+          tenantEnvConfig.changeItemValue(FOLIO_REFRESH_TOKEN_EXPIRE, "" + expire.toInstant().toEpochMilli());
         }
       }
     }
@@ -292,7 +304,10 @@ public class FolioTokenCache {
     } else if (execution.hasVariable(name)) {
       value = (String) execution.getVariable(name);
     } else {
-      value = folioEnvConfig.retrieveItemValue(name);
+      final String tenant = execution.getTenantId();
+      final FolioEnvConfig tenantEnvConfig = tenantFolioEnvConfigRegistry.getConfig(tenant);
+
+      value = tenantEnvConfig.retrieveItemValue(name);
     }
 
     return value == null ? "" : value;
@@ -358,7 +373,7 @@ public class FolioTokenCache {
         .getHeaders()
         .get(SET_COOKIE);
 
-      extractFolioTokensByName(cookies == null ? new ArrayList<>() : cookies);
+      extractFolioTokensByName(execution.getTenantId(), cookies == null ? new ArrayList<>() : cookies);
     } catch (ResourceAccessException e) {
       throwFolioAuthException(tenantId, gatewayUrl, loginPath, null, null, e.getMessage(), e);
     } catch (HttpClientErrorException | HttpServerErrorException e) {

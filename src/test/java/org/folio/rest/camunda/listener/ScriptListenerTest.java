@@ -19,6 +19,7 @@ import java.util.concurrent.ConcurrentMap;
 import java.util.stream.Stream;
 import org.folio.rest.camunda.config.FolioEnvConfig;
 import org.folio.rest.camunda.model.FolioEnvDefaultsItem;
+import org.folio.rest.camunda.registry.TenantFolioEnvConfigRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -39,16 +40,19 @@ class ScriptListenerTest {
 
   private ScriptListener listener;
 
+  private TenantFolioEnvConfigRegistry tenantFolioEnvConfigRegistry;
+
   @BeforeEach
   void beforeEach() {
 
     folioEnvConfig = new FolioEnvConfig();
-    listener = spy(new ScriptListener(folioEnvConfig));
+    tenantFolioEnvConfigRegistry = new TenantFolioEnvConfigRegistry(folioEnvConfig);
+    listener = spy(new ScriptListener(tenantFolioEnvConfigRegistry));
   }
 
   @ParameterizedTest
   @MethodSource("provideNotifyEnvDefaultsValues")
-  void notifyEnvDefaultsTest(final ConcurrentMap<String, FolioEnvDefaultsItem>defaults, final VerificationMode times, final Scope scope) throws Exception {
+  void notifyEnvDefaultsTest(final ConcurrentMap<String, FolioEnvDefaultsItem> defaults, final VerificationMode times, final Scope scope) throws Exception {
 
     setField(folioEnvConfig, "defaults", defaults);
 
