@@ -28,7 +28,7 @@ spring:
   codec.max-in-memory-size: 16777216
 
   data.rest:
-    base-path: /camunda
+    base-path: /
     returnBodyOnCreate: true
     returnBodyOnUpdate: true
 
@@ -177,12 +177,14 @@ operaton:
       enabled: false
 
     webapp:
+      application-path: /camunda/ui
+      index-redirect-enabled: false
+      session-cookie-path-enforcement: true
+
       neo:
         enabled: false
-        application-path: neo
+        application-path: /camunda/neo
         index-redirect-enabled: false
-      application-path: ui
-      session-cookie-path-enforcement: true
 
    # Enable custom operaton health end point, see: https://docs.operaton.org/docs/documentation/reference/release-notes/2_1/#operaton-run--dedicated-health-endpoint .
    #run.health.rest-endpoint.enabled: true
@@ -256,14 +258,17 @@ tenant:
 
   domain-packages:
 
-  # These paths are "startsWith" pattern matching paths.
+  # Paths that end in slash ('/') designate wildcard for that directory path, such as '/api-docs' and '/api-docs/*'.
+  # All other paths are exact match, including case-sensitivity.
   tenantless-paths:
     - /_/
-    - /camunda/ui/
-    - /camunda/operaton
-    - /api-docs
+    - /api-docs/
     - /api-docs.yaml
-    - /v3/api-docs
+    - /camunda/operaton/
+    - /camunda/ui/
+    - /engine-rest/
+    - /favicon.ico
+    - /operaton-welcome/
 
 okapi.url: ${OKAPI_URL:http://localhost:9130}
 
