@@ -34,7 +34,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Scope("prototype")
 public class FolioRequestDelegate extends RequestDelegate {
 
-  private FolioTokenCache folioTokenCache;
+  private final FolioTokenCache folioTokenCache;
 
   /**
    * Initializer.

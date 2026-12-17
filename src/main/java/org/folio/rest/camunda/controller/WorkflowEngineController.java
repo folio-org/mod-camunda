@@ -2,9 +2,8 @@ package org.folio.rest.camunda.controller;
 
 import org.folio.rest.camunda.exception.ScriptTaskDeserializeCodeFailure;
 import org.folio.rest.camunda.exception.WorkflowAlreadyActiveException;
-import org.folio.rest.camunda.service.CamundaApiService;
+import org.folio.rest.camunda.service.WorkflowEngineService;
 import org.folio.rest.workflow.model.Workflow;
-import org.folio.spring.tenant.annotation.TenantHeader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
@@ -14,27 +13,36 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/workflow-engine/workflows")
-public class WorkflowController {
+@RequestMapping("/camunda/workflow-engine/workflows")
+public class WorkflowEngineController {
 
-  private static final Logger LOG = LoggerFactory.getLogger(WorkflowController.class);
+  private static final Logger LOG = LoggerFactory.getLogger(WorkflowEngineController.class);
 
-  private CamundaApiService camundaApiService;
+  private final WorkflowEngineService workflowEngineService;
 
-  public WorkflowController(CamundaApiService camundaApiService) {
-    this.camundaApiService = camundaApiService;
+  /**
+   * Initializer.
+   *
+   * @param workflowEngineService The workflow engine service.
+   */
+  public WorkflowEngineController(WorkflowEngineService workflowEngineService) {
+
+    this.workflowEngineService = workflowEngineService;
   }
 
   @PostMapping(value = "/activate", produces = { MediaType.APPLICATION_JSON_VALUE })
-  public Workflow activateWorkflow(@RequestBody Workflow workflow, @TenantHeader String tenant)
-      throws WorkflowAlreadyActiveException, ScriptTaskDeserializeCodeFailure {
+  public Workflow activateWorkflow(@RequestBody Workflow workflow) throws WorkflowAlreadyActiveException, ScriptTaskDeserializeCodeFailure {
+
     LOG.debug("Activating Workflow: {}", workflow == null ? null : workflow.getId());
-    return camundaApiService.deployWorkflow(workflow, tenant);
+
+    return workflowEngineService.deployWorkflow(workflow);
   }
 
   @PostMapping(value = "/deactivate", produces = { MediaType.APPLICATION_JSON_VALUE })
   public Workflow deactivateWorkflow(@RequestBody Workflow workflow) {
+
     LOG.debug("Deactivating Workflow: {}", workflow == null ? null : workflow.getId());
-    return camundaApiService.undeployWorkflow(workflow);
+
+    return workflowEngineService.undeployWorkflow(workflow);
   }
 }
