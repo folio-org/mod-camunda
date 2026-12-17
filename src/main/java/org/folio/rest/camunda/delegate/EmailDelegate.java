@@ -28,7 +28,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Scope("prototype")
 public class EmailDelegate extends AbstractWorkflowInputDelegate {
 
-  private JavaMailSender emailSender;
+  private final JavaMailSender emailSender;
 
   private Expression mailTo;
 
@@ -111,11 +111,28 @@ public class EmailDelegate extends AbstractWorkflowInputDelegate {
       throw new DelegateExecutionFailure(name, id, e.getMessage(), e);
     }
 
-    getLogger().debug("E-mail To: {}, E-mail From: {}, E-mail Subject: {}, Has Attachment: {}", to, from, subject, attachmentPathValue == null ? "No" : "Yes");
+    getLogger().debug("E-mail To: {}, Cc = {}, Bcc = {}, E-mail From: {}, E-mail Subject: {}, Has Attachment: {}", to, cc, bcc, from, subject, attachmentPathValue == null ? "No" : "Yes");
 
     final PreparedMessage preparator = new PreparedMessage(from, to, cc, bcc, subject, plainText, htmlMarkup, includeAttachmentValue, attachmentPathValue);
 
-    emailSender.send(preparator);
+    try {
+      emailSender.send(preparator);
+    } catch (Exception e) {
+      throw new DelegateExecutionFailure(
+        name,
+        id,
+        String.format(
+          "E-mail failed to send to '%s', cc '%s', and bcc '%s' from '%s' with subject: '%s' with attachment %s; The failure message is: %s.",
+          to,
+          cc,
+          bcc,
+          from,
+          subject,
+          attachmentPathValue == null ? "No" : "Yes",
+          e.getMessage()
+        ),
+      e);
+    }
   }
 
   public void setMailTo(Expression mailTo) {
