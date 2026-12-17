@@ -59,6 +59,12 @@ paths:
       tags:
       - workflow-engine-controller
       operationId: activateWorkflow
+      parameters:
+      - name: tenant
+        in: query
+        required: true
+        schema:
+          type: string
       requestBody:
         content:
           application/json:
@@ -150,6 +156,11 @@ paths:
       - tenant-controller
       operationId: create
       parameters:
+      - name: tenant
+        in: query
+        required: true
+        schema:
+          type: string
       - name: accept
         in: header
         required: false
@@ -197,6 +208,11 @@ paths:
       - tenant-controller
       operationId: delete
       parameters:
+      - name: tenant
+        in: query
+        required: true
+        schema:
+          type: string
       - name: accept
         in: header
         required: false
