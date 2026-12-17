@@ -14,169 +14,13 @@ logging:
       operaton.bpm.engine.jobexecutor: ERROR
       springframework: INFO
       springframework.test: WARN
+      #springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping: TRACE
 
     # Enable logging of BPMN if activation fails.
     #org.folio.rest.operaeton.service.OperatonApiService: DEBUG
 
-server:
-  port: 8081
-  servlet:
-    context-path: /
-
-spring:
-  application.name: mod-camunda
-  codec.max-in-memory-size: 16777216
-  data.rest:
-    returnBodyOnCreate: true
-    returnBodyOnUpdate: true
-
-  kafka:
-    bootstrap-servers: ${KAFKA_HOST:localhost}:${KAFKA_PORT:9092}
-
-  main:
-    allow-bean-definition-overriding: false
-    allow-circular-references: false
-    banner-mode: console
-    log-startup-info: true
-
-  servlet:
-    encoding:
-      charset: UTF-8
-      enabled: true
-
-  sql:
-    init:
-      #platform: h2
-      platform: postgres
-
-      #continue-on-error: false
-
-  datasource:
-    hikari:
-      leakDetectionThreshold: 1800000
-      connectionTimeout: 30000
-      idleTimeout: 600000
-      maxLifetime: 1800000
-      maximumPoolSize: ${DB_MAXPOOLSIZE:16}
-    #url: jdbc:h2:./target/mod-camunda;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
-    #driverClassName: org.h2.Driver
-    driverClassName: org.postgresql.Driver
-    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_DATABASE:mod_camunda}?currentSchema=${DB_SCHEMA:diku_mod_camunda},public
-
-    username: ${DB_USERNAME:folio_admin}
-    password: ${DB_PASSWORD:folio_admin}
-
-  flyway:
-    enabled: false
-    encoding: UTF-8
-
-  h2:
-    console:
-      enabled: false
-      path: /h2console
-      settings:
-        web-allow-others: true
-
-  jpa:
-    #database-platform: org.hibernate.dialect.H2Dialect
-    database-platform: org.hibernate.dialect.PostgreSQLDialect
-
-    properties.hibernate:
-      jdbc.lob.non_contextual_creation: true
-      default_schema: ${DB_SCHEMA:diku_mod_camunda}
-
-    generate-ddl: false
-    hibernate.ddl-auto: update
-    #hibernate.hbm2ddl.auto: none
-    open-in-view: true
-    show-sql: false
-
-  mail:
-    default-encoding: UTF-8
-    host: smtp-relay.tamu.edu
-    username:
-    password:
-    port: 25
-    properties.mail.smtp:
-      auth: false
-      starttls.enable: true
-      ssl.checkserveridentity: true
-    protocol: smtp
-    test-connection: false
-
-  profiles:
-    active: default, messaging
-
-  thymeleaf:
-    mode: TEXT
-    suffix: .sql
-
-  # Set this to `camunda` to allow the admin ui (see `operaton.bpm.webapp.application-path`) along side the module descriptor paths.
-  # This is relative to the context path.
-  jersey.application-path: camunda
-
-operaton:
-  # see: https://docs.operaton.org/docs/documentation/user-guide/spring-boot-integration/
-  bpm:
-    webapp:
-      neo:
-        enabled: false
-        application-path: neo
-        index-redirect-enabled: false
-      application-path: ui
-      session-cookie-path-enforcement: true
-    auto-deployment-enabled: false
-    database:
-      schema-name: ${DB_SCHEMA:diku_mod_camunda}
-      schema-update: true
-      table-prefix: ${DB_SCHEMA:diku_mod_camunda}.
-      type: postgres
-    filter:
-      create: All Tasks
-    admin-user:
-      id: admin
-      password: admin
-      first-name: Camunda
-      last-name: Admin
-      email: admin@localhost
-    # authorization.enabled: true
-    default-number-of-retries: 1
-    job-execution:
-      enabled: true
-      backoff-decrease-threshold: 100
-      backoff-time-in-millis: 0
-      core-pool-size: 3
-      deployment-aware: false
-      keep-alive-seconds: 0
-      lock-time-in-millis: 3600000
-      max-backoff: 0
-      max-jobs-per-acquisition: 3
-      max-pool-size: 10
-      max-wait: 60000
-      queue-capacity: 3
-      wait-increase-factor: 2
-      wait-time-in-millis: 15000
-    # see: https://docs.camunda.org/manual/7.20/user-guide/spring-boot-integration/configuration/#generic-properties
-    generic-properties:
-      properties:
-        enable-script-compilation: true
-        enable-script-engine-nashorn-compatibility: true
-        enable-fetch-script-engine-from-process-application: false
-    metrics:
-      enabled: false
-
-   # Enable custom operaton health end point, see: https://docs.operaton.org/docs/documentation/reference/release-notes/2_1/#operaton-run--dedicated-health-endpoint .
-   #run.health.rest-endpoint.enabled: true
-
-springdoc:
-  api-docs:
-    enabled: true
-    path: /api-docs
-  show-actuator: true
-  swagger-ui:
-    enabled: true
-    path: /swagger-ui
-  writer-with-default-pretty-printer: true
+# Enable hidden logger for printing the mappings on start up.
+#logging.level._org.springframework.web.servlet.HandlerMapping.Mappings: DEBUG
 
 application:
   kafka:
@@ -186,11 +30,14 @@ application:
         topic-pattern: ${ENV:folio}.(.*\.)?camunda.events
         group-id: ${ENV:folio}-mod-camunda-events-group
 
-folio:
-  gateway:
-    loginPath: /authn/login-with-expiry
-    tokenExpireOffset: 15
+error:
+  handling:
+    environment: DEV
+    emailFrom: admin@localhost
+    # comma seperated email addresses
+    emailTo: admin@localhost
 
+folio:
   env:
     defaults:
       logLevel:
@@ -226,62 +73,45 @@ folio:
         name: folioRefreshTokenExpire
         type: literal
 
-  sql.schema: ${DB_SCHEMA:diku_mod_camunda}
+  gateway:
+    loginPath: /authn/login-with-expiry
+    tokenExpireOffset: 15
 
-tenant:
-  header-name: X-Okapi-Tenant
-  force-tenant: false
-  default-tenant: diku
-
-  # When this and initialize-default-tenant are true, then if the database already exists, then it will be dropped and re-initialized.
-  recreate-default-tenant: false
-  initialize-default-tenant: true
-
-  domain-packages:
-  # https://github.com/camunda/camunda-bpm-platform/tree/master/engine/src/main/resources/org/camunda/bpm/engine/db/create
-  # be sure to match datasource platform
-  schema-scripts:
-    - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.engine.sql
-    - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.history.sql
-    - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.identity.sql
-    - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.case.engine.sql
-    - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.case.history.sql
-    - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.decision.engine.sql
-    - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.decision.history.sql
-
-  # H2 schema scripts.
-  #schema-scripts:
-  #  - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.engine.sql
-  #  - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.history.sql
-  #  - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.identity.sql
-  #  - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.case.engine.sql
-  #  - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.case.history.sql
-  #  - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.decision.engine.sql
-  #  - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.decision.history.sql
-
-okapi.url: ${OKAPI_URL:http://localhost:9130}
+info:
+  build:
+    artifact: "@project.artifactId@"
+    name: "@project.name@"
+    description: "@project.description@"
+    version: "@project.version@"
 
 # https://docs.spring.io/spring-boot/docs/current/reference/html/actuator.html
 management:
   endpoints:
     access:
       default: none
+
     web:
       base-path: /admin
+
       exposure:
         include: flyway,health,info
+
   endpoint:
     flyway:
       enabled: true
+
     health:
       enabled: true
       show-details: always
       show-components: always
+
     info:
       enabled: true
+
   health:
     defaults:
       enabled: true
+
     readinessstate:
       enabled: true
 
@@ -292,16 +122,256 @@ management:
     java.enabled: true
     os.enabled: true
 
-error:
-  handling:
-    environment: DEV
-    emailFrom: admin@localhost
-    # comma seperated email addresses
-    emailTo: admin@localhost
+okapi.url: ${OKAPI_URL:http://localhost:9130}
 
-info:
-  build:
-    artifact: "@project.artifactId@"
-    name: "@project.name@"
-    description: "@project.description@"
-    version: "@project.version@"
+operaton:
+  # see: https://docs.operaton.org/docs/documentation/user-guide/spring-boot-integration/
+  bpm:
+    admin-user:
+      id: admin
+      password: admin
+      first-name: Operaton
+      last-name: Admin
+      email: admin@localhost
+
+    # authorization.enabled: true
+
+    auto-deployment-enabled: false
+
+    database:
+      #schema-name: # Must not be set.
+      schema-update: false # Must be false.
+      #table-prefix: # Must not be set.
+      type: postgres
+
+    filter:
+      create: All Tasks
+
+    default-number-of-retries: 1
+
+    # see: https://docs.camunda.org/manual/7.20/user-guide/spring-boot-integration/configuration/#generic-properties
+    generic-properties:
+      properties:
+        enable-script-compilation: true
+        enable-script-engine-nashorn-compatibility: true
+        enable-fetch-script-engine-from-process-application: false
+
+    job-execution:
+      enabled: false # Must be false. The TenantEngineManager handles setting up engines with job execution.
+      backoff-decrease-threshold: 100
+      backoff-time-in-millis: 0
+      core-pool-size: 5
+      deployment-aware: false
+      keep-alive-seconds: 0
+      lock-time-in-millis: 3600000
+      max-backoff: 0
+      max-jobs-per-acquisition: 30
+      max-pool-size: 100
+      max-wait: 60000
+      queue-capacity: 3
+      wait-increase-factor: 2
+      wait-time-in-millis: 15000
+
+    metrics:
+      enabled: false
+
+    webapp:
+      application-path: /camunda/ui
+      index-redirect-enabled: false
+      session-cookie-path-enforcement: true
+
+      neo:
+        enabled: false
+        application-path: /camunda/neo
+        index-redirect-enabled: false
+
+   # Enable custom operaton health end point, see: https://docs.operaton.org/docs/documentation/reference/release-notes/2_1/#operaton-run--dedicated-health-endpoint .
+   #run.health.rest-endpoint.enabled: true
+
+server:
+  port: 8081
+  servlet:
+    context-path: /
+
+spring:
+  application.name: mod-camunda
+  codec.max-in-memory-size: 16777216
+
+  data.rest:
+    base-path: /
+    returnBodyOnCreate: true
+    returnBodyOnUpdate: true
+
+  kafka:
+    bootstrap-servers: ${KAFKA_HOST:localhost}:${KAFKA_PORT:9092}
+
+  main:
+    allow-bean-definition-overriding: false
+    allow-circular-references: false
+    banner-mode: console
+    log-startup-info: true
+
+  servlet:
+    encoding:
+      charset: UTF-8
+      enabled: true
+
+  sql:
+    init:
+      #continue-on-error: false
+      platform: postgres
+
+
+  datasource:
+    driverClassName: org.postgresql.Driver
+
+    hikari:
+      leakDetectionThreshold: 1800000
+      connectionTimeout: 30000
+      idleTimeout: 600000
+      maxLifetime: 1800000
+      maximumPoolSize: ${DB_MAXPOOLSIZE:16}
+
+    password: ${DB_PASSWORD:folio_admin}
+
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_DATABASE:mod_camunda}
+
+    username: ${DB_USERNAME:folio_admin}
+
+  flyway:
+    enabled: false
+    encoding: UTF-8
+
+  h2:
+    console:
+      enabled: false
+      path: /h2console
+      settings:
+        web-allow-others: true
+
+  jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+
+    properties.hibernate:
+      jdbc.lob.non_contextual_creation: true
+      default_schema: ${DB_SCHEMA:mod_camunda}
+
+    generate-ddl: false
+    hibernate.ddl-auto: none
+    open-in-view: true
+    show-sql: false
+
+  mail:
+    default-encoding: UTF-8
+    host: smtp-relay.tamu.edu
+    password:
+    port: 25
+
+    properties.mail.smtp:
+      auth: false
+      starttls.enable: true
+      ssl.checkserveridentity: true
+
+    protocol: smtp
+    test-connection: false
+    username:
+
+  profiles:
+    active: default, messaging
+
+  thymeleaf:
+    mode: TEXT
+    suffix: .sql
+
+  # Set this to some path other than camunda to avoid conflicts and effectively disable.
+  # This is relative to the context path.
+  jersey.application-path: /engine-rest
+
+  ## Include error details.
+  #web:
+  #  error:
+  #    include-message: always
+
+springdoc:
+  api-docs:
+    enabled: true
+    path: /api-docs
+
+  show-actuator: true
+
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui
+
+  writer-with-default-pretty-printer: true
+
+tenant:
+  default-tenant: diku
+
+  domain-packages:
+
+  header-name: X-Okapi-Tenant
+
+  # When set to TRUE tenant creation via the createTenant() service call will not error out.
+  # This is useful for re-entitling while preserving the existing database.
+  ignore-existing-tenants: false
+
+  # When recreate-tenants and initialize-tenants are true, then if the database already exists, then it will be dropped and re-initialized.
+  initialize-tenants: true
+  recreate-tenants: false
+
+  # Paths that end in slash ('/') designate wildcard for that directory path, such as '/api-docs' and '/api-docs/*'.
+  # All other paths are exact match, including case-sensitivity.
+  tenantless-paths:
+    - /_/
+    - /actuator/
+    - /api-docs/
+    - /api-docs.yaml
+    - /camunda/neo/
+    - /camunda/ui/
+    - /engine-rest/
+    - /favicon.ico
+    - /operaton-welcome/
+
+---
+# only when "openapi" is inactive (prod, etc..).
+spring:
+  config:
+    activate:
+      on-profile: '!openapi'
+
+tenant:
+
+  # https://github.com/camunda/camunda-bpm-platform/tree/master/engine/src/main/resources/org/camunda/bpm/engine/db/create
+  # Be sure to match datasource platform (copy h2 from openapi here if needed).
+  schema-scripts:
+    - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.engine.sql
+    - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.history.sql
+    - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.identity.sql
+    - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.case.engine.sql
+    - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.case.history.sql
+    - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.decision.engine.sql
+    - classpath:/org/operaton/bpm/engine/db/create/activiti.postgres.create.decision.history.sql
+
+
+---
+# only when "openapi" is active.
+spring:
+  config:
+    activate:
+      on-profile: 'openapi'
+
+tenant:
+  initialize-tenants: true
+  recreate-tenants: true
+
+  # H2 schema scripts.
+  schema-scripts:
+    - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.engine.sql
+    - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.history.sql
+    - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.identity.sql
+    - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.case.engine.sql
+    - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.case.history.sql
+    - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.decision.engine.sql
+    - classpath:/org/operaton/bpm/engine/db/create/activiti.h2.create.decision.history.sql
+

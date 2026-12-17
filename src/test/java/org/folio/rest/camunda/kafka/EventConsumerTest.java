@@ -8,9 +8,16 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 
+import java.io.IOException;
+import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.stream.Stream;
+import javax.sql.DataSource;
+import org.folio.rest.camunda.manager.TenantEngineManager;
+import org.folio.rest.camunda.provisioner.OperatonTenantProvisioner;
 import org.folio.spring.messaging.model.Event;
+import org.folio.spring.tenant.config.JpaPropertiesHibernateConfig;
+import org.folio.spring.tenant.service.SchemaService;
 import org.folio.spring.tenant.storage.ThreadLocalStorage;
 import org.folio.spring.test.helper.MapperHelper;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,7 +30,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.operaton.bpm.engine.RuntimeService;
 import org.operaton.bpm.engine.runtime.MessageCorrelationBuilder;
 import org.operaton.bpm.engine.runtime.ProcessInstance;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.JsonNode;
@@ -33,33 +39,49 @@ import tools.jackson.databind.json.JsonMapper;
 @ExtendWith(MockitoExtension.class)
 class EventConsumerTest {
 
-  private JsonMapper mapper;
+  @Mock
+  private DataSource dataSource;
 
-  @MockitoBean
-  private RuntimeService runtimeService;
+  @Mock
+  private JpaPropertiesHibernateConfig jpaPropertiesHibernateConfig;
+
+  private JsonMapper mapper;
 
   @Mock
   private MessageCorrelationBuilder messageCorrelationBuilder;
 
   @Mock
+  private OperatonTenantProvisioner operatonTenantProvisioner;
+
+  @Mock
   private ProcessInstance processInstance;
+
+  @Mock
+  private RuntimeService runtimeService;
+
+  @Mock
+  private SchemaService schemaService;
+
+  @Mock
+  private TenantEngineManager tenantEngineManager;
 
   private EventConsumer eventConsumer;
 
   @BeforeEach
   void beforeEach() {
     mapper = spy(MapperHelper.build());
-    eventConsumer = spy(new EventConsumer(runtimeService, mapper));
+    eventConsumer = spy(new EventConsumer(dataSource, jpaPropertiesHibernateConfig, mapper, operatonTenantProvisioner, schemaService, tenantEngineManager));
   }
 
   @ParameterizedTest
   @MethodSource("provideEventStream")
   @SuppressWarnings("unchecked")
-  void testReceive(Event event) {
+  void testReceive(Event event) throws IOException, SQLException {
     try (MockedStatic<ThreadLocalStorage> utility = mockStatic(ThreadLocalStorage.class)) {
       doReturn(processInstance).when(messageCorrelationBuilder).correlateStartMessage();
       doReturn(messageCorrelationBuilder).when(messageCorrelationBuilder).setVariables(anyMap());
       doReturn(messageCorrelationBuilder).when(messageCorrelationBuilder).tenantId(anyString());
+      doReturn(messageCorrelationBuilder).when(tenantEngineManager).getEngine(anyString());
       doReturn(messageCorrelationBuilder).when(runtimeService).createMessageCorrelation(anyString());
 
       doReturn(new HashMap<String, Object>()).when(mapper).convertValue(any(JsonNode.class), any(TypeReference.class));

@@ -7,6 +7,7 @@ import java.util.Map;
 import org.folio.rest.camunda.config.FolioEnvConfig;
 import org.folio.rest.camunda.exception.DelegateExecutionFailure;
 import org.folio.rest.camunda.model.FolioEnvDefaultsItem;
+import org.folio.rest.camunda.registry.TenantFolioEnvConfigRegistry;
 import org.folio.rest.camunda.service.ScriptEngineService;
 import org.folio.rest.workflow.model.EmbeddedProcessor;
 import org.operaton.bpm.engine.RuntimeService;
@@ -25,9 +26,9 @@ public class SetupDelegate extends AbstractDelegate {
   private static final String TIMESTAMP = "timestamp";
   private static final String TENANT_ID = "tenantId";
 
-  private ScriptEngineService scriptEngineService;
+  private final ScriptEngineService scriptEngineService;
 
-  private FolioEnvConfig folioEnvConfig;
+  private final TenantFolioEnvConfigRegistry tenantFolioEnvConfigRegistry;
 
   private Expression initialContext;
 
@@ -35,13 +36,22 @@ public class SetupDelegate extends AbstractDelegate {
 
   /**
    * Initializer.
+   *
+   * @param mapper                       The JSON mapper.
+   * @param runtimeService               The run time service.
+   * @param folioEnvConfig               The FOLIO env config.
+   * @param scriptEngineService          The script engine service.
+   * @param tenantFolioEnvConfigRegistry The FolioEnvConfig registry.
    */
-  public SetupDelegate(JsonMapper mapper, RuntimeService runtimeService, FolioEnvConfig folioEnvConfig, ScriptEngineService scriptEngineService) {
+  public SetupDelegate(
+    JsonMapper mapper, RuntimeService runtimeService, ScriptEngineService scriptEngineService,
+    TenantFolioEnvConfigRegistry tenantFolioEnvConfigRegistry
+  ) {
 
     super(mapper, runtimeService);
 
-    this.folioEnvConfig = folioEnvConfig;
     this.scriptEngineService = scriptEngineService;
+    this.tenantFolioEnvConfigRegistry = tenantFolioEnvConfigRegistry;
   }
 
   public void setInitialContext(Expression initialContext) {
@@ -111,7 +121,10 @@ public class SetupDelegate extends AbstractDelegate {
    */
   private void loadEnvConfig(final DelegateExecution execution) {
 
-    folioEnvConfig.eachItem((key, item) -> loadEnvConfigItem(execution, item));
+    final String tenant = execution.getTenantId();
+    final FolioEnvConfig tenantEnvConfig = tenantFolioEnvConfigRegistry.getConfig(tenant);
+
+    tenantEnvConfig.eachItem((key, item) -> loadEnvConfigItem(execution, item));
 
     execution.setVariable(TENANT_ID, execution.getTenantId());
   }

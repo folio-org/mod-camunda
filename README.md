@@ -62,27 +62,24 @@ This example describes the local build and run process using an already configur
 This example uses environment variables to configure the `mod-camunda` service, however these configurations may be directly applied to the `application.yml`.
 
 ```shell
-DB_USERNAME=folio \
-DB_PASSWORD=folio \
-DB_PORT=5432 \
-SERVER_PORT=9000 \
-GATEWAY_URL=http://remote_gateway:8000 \
-SPRING_JPA_HIBERNATE_DDLAUTO="update" \
-OPERATON_BPM_DATABASE_SCHEMAUPDATE=true \
-TENANT_INITIALIZEDEFAULTENANT=true \
-TENANT_RECREATEDEFAULTTENANT=true \
-SPRING_MAIL_PROPERTIES_MAIL_SMTP_SSL_CHECKSERVERIDENTITY=false \
-TENANT_DEFAULTTENANT=diku \
-KAFKA_HOST=https://remote_kafka \
-KAFKA_PORT=9092 \
 APPLICATION_KAFKA_LISTENER_EVENTS_TOPIC_PATTERN='folio.(.*\.)?camunda_local.events' \
 APPLICATION_KAFKA_LISTENER_EVENTS_GROUPID=folio-mod-camunda_local-events-group \
+DB_PASSWORD=folio \
+DB_PORT=5432 \
+DB_USERNAME=folio \
+GATEWAY_URL=http://remote_gateway:8000 \
+KAFKA_HOST=https://remote_kafka \
+KAFKA_PORT=9092 \
+SERVER_PORT=9000 \
+SPRING_MAIL_PROPERTIES_MAIL_SMTP_SSL_CHECKSERVERIDENTITY=false \
+TENANT_RECREATETENANTS=true \
+TENANT_DEFAULTTENANT=diku \
 mvn clean spring-boot:run
 ```
 
 The above example explicitly defines the Postgresql database settings.
-The `SPRING_JPA_HIBERNATE_DDLAUTO`, `OPERATON_BPM_DATABASE_SCHEMAUPDATE`, `TENANT_INITIALIZEDEFAULTENANT`, and `TENANT_RECREATEDEFAULTTENANT` environment variables are defined this way so that the database is deleted and re-created on each run. If this is not desired, then they should be set to `false`.
-Note that the `SPRING_JPA_HIBERNATE_DDLAUTO` could be set to `None`, but `update` is still safe when preserving the database between runs.
+The `TENANT_RECREATETENANTS` environment variable is defined this way so that the database is deleted and re-created on each run.
+If this is not desired, then it should be set to `false`.
 
 The `SPRING_MAIL_PROPERTIES_MAIL_SMTP_SSL_CHECKSERVERIDENTITY` is only needed on a local machine because there might not be a valid mail server certificate for the local machine.
 This probably should not be set to `false` on a production system.
@@ -96,12 +93,12 @@ It is recommended to use a unique topic pattern and group id for each local inst
 The `GATEWAY_URL`, `KAFKA_HOST`, and `KAFKA_PORT` are standard server configuration variables for the remote systems.
 The values assigned to these are for example purposes and likely will not work without being changed to a proper address.
 
-The `SERVER_PORT` is provided because the `mod-workflow` might be run on the same local machine.
-They both default to port `8081` and that could be changed to something like `9000` to prevent conflicts.
-
 The `GATEWAY_URL` may be changed to point directly to a local `mod-workflow` to bypass the gateway.
 This can help make development easier in certain situations.
 In such a case, this could be set to the local `mod-workflow` instance, such as `GATEWAY_URL=http://localhost:9001`.
+
+The `SERVER_PORT` is provided because the `mod-workflow` might be run on the same local machine.
+They both default to port `8081` and the example uses `9000` to prevent conflicts.
 
 
 ## Camunda Module Dependencies
@@ -153,43 +150,6 @@ The [module descriptor template](descriptors/ModuleDescriptor-template.json) des
 This template is used to build the module descriptor when building the package or starting the local server.
 This end point described by this template can be found via appropriate FOLIO interfaces, such what [Stripes UI](https://github.com/folio-org/stripes-ui) may provide.
 
-The following are example end points:
-- Process/Decision Deployment
-  - [https://docs.camunda.org/manual/latest/reference/rest/deployment/](https://docs.camunda.org/manual/latest/reference/rest/deployment/)
-  - `GET`
-    - `/camunda/deployment`
-    - `/camunda/deployment/{id}`
-  - `POST`
-    - `/camunda/deployment/create`
-  - `DELETE`
-    - `/camunda/deployment/{id}`
-- Process Definition
-  - [https://docs.camunda.org/manual/latest/reference/rest/process-definition/](https://docs.camunda.org/manual/latest/reference/rest/process-definition/)
-  - `GET`
-    - `/camunda/process-definition`
-    - `/camunda/process-definition/{id}`
-  - `POST`
-    - `/camunda/process-definition/{id}/start`
-    - `/camunda/process-definition/key/{key}/tenant-id/{tenant-id}/start`
-- Decision Definition
-  - [https://docs.camunda.org/manual/latest/reference/rest/decision-definition/](https://docs.camunda.org/manual/latest/reference/rest/decision-definition/)
-  - `GET`
-    - `/camunda/decision-definition`
-    - `/camunda/decision-definition/{id}`
-- Tasks
-  - [https://docs.camunda.org/manual/latest/reference/rest/task/](https://docs.camunda.org/manual/latest/reference/rest/task/)
-  - `GET`
-    - `/camunda/task`
-    - `/camunda/task/{id}`
-  - `POST`
-    - `/camunda/task/{id}/claim`
-    - `/camunda/task/{id}/unclaim`
-    - `/camunda/task/{id}/complete`
-- Message Events
-  - [https://docs.camunda.org/manual/latest/reference/rest/message/](https://docs.camunda.org/manual/latest/reference/rest/message/)
-  - `POST`
-    - `/camunda/message`
-
 
 ## Kafka Message Broker
 
@@ -207,51 +167,51 @@ The most notable environment variables for deployment are described in the [Modu
 
 The following is a summary of many of them.
 
-| Name                                    |       Default value         | Description
-|:----------------------------------------|:----------------------------|:-------------------------------------------------------
-| DB_CHARSET                              | UTF-8                       | Database charset.
-| DB_DATABASE                             | okapi_modules               | Postgres database name.
-| DB_SCHEMA                               | diku_mod_camunda            | Postgres database schema name.
-| DB_HOST                                 | postgres                    | Postgres host name.
-| DB_MAXPOOLSIZE                          | 5                           | Database max pool size.
-| DB_PASSWORD                             | folio_admin                 | Postgres user password (be sure to change this).
-| DB_PORT                                 | 5432                        | Postgres port.
-| DB_QUERYTIMEOUT                         | 60000                       | Database query timeout.
-| DB_USERNAME                             | folio_admin                 | Postgres user name.
-| FOLIO_ENV_DEFAULTS_LOGLEVEL_EXPOSE      | true                        | Set the `logLevel` variable expose value.
-| FOLIO_ENV_DEFAULTS_LOGLEVEL_NAME        | logLevel                    | Set the `logLevel` variable name.
-| FOLIO_ENV_DEFAULTS_LOGLEVEL_TYPE        | literal                     | Set the `logLevel` variable type.
-| FOLIO_ENV_DEFAULTS_LOGLEVEL_VALUE       | INFO                        | Set the `logLevel` variable value.
-| FOLIO_ENV_DEFAULTS_GATEWAYURL_VALUE     | `http://localhost:9130`     | Set to the same value as `OKAPI_URL`, something like `https://kong:8000`.
-| FOLIO_LOGIN_PATH                        | `/authn/login-with-expiry`  | Set the log in path.
-| JAVA_OPTIONS                            | `-XX:MaxRAMPercentage=75.0` | Java options.
-| KAFKA_HOST                              | kafka                       | Kafka broker host name.
-| KAFKA_PORT                              | 9092                        | Kafka broker port.
-| KAFKA_SECURITY_PROTOCOL                 | PLAINTEXT                   | Kafka security protocol used to communicate with brokers (SSL or PLAINTEXT).
-| KAFKA_SSL_KEYSTORE_LOCATION             | -                           | The location of the Kafka key store file. This is optional for client and can be used for two-way authentication for client.
-| KAFKA_SSL_KEYSTORE_PASSWORD             | -                           | The store password for the Kafka key store file. This is optional for client and only needed if `ssl.keystore.location` is configured.
-| KAFKA_SSL_TRUSTSTORE_LOCATION           | -                           | The location of the Kafka trust store file.
-| KAFKA_SSL_TRUSTSTORE_PASSWORD           | -                           | The password for the Kafka trust store file. If a password is not set, trust store file configured will still be used, but integrity checking is disabled.
-| OKAPI_AUTH_ACCESSCOOKIENAME             | `folioAccessToken`          | The OKAPI cookie name for the Access token; This is generally never changed.
-| OKAPI_AUTH_REFRESHCOOKIENAME            | `folioRefreshToken`         | The OKAPI cookie name for the Refresh token; This is generally never changed.
-| OKAPI_AUTH_TOKENHEADERNAME              | `x-okapi-token`             | The OKAPI header token name; This is generally never changed.
-| OKAPI_URL                               | `http://localhost:9130`     | Gateway URL, such as `https://kong:8000`.
-| OPERATON_BPM_ADMINUSER_EMAIL            | `admin@localhost`           | The e-mail address of the Operaton administration user.
-| OPERATON_BPM_ADMINUSER_ID               | admin                       | The account name of the Operaton administration user.
-| OPERATON_BPM_ADMINUSER_PASSWORD         | admin                       | The password of the Operaton administration user.
-| OPERATON_BPM_DATABASE_SCHEMAUPDATE      | true                        | If Operaton should auto-update the BPM database schema (may result in dropping existing data).
-| OPERATON_BPM_METRICS                    | false                       | Enable or disable **Operaton** metrics by default.
-| OPERATON_BPM_WEBAPP_APPLICATIONPATH     | `ui`                        | Set the **URL** path to listen under for the classic **UI**.
-| OPERATON_BPM_WEBAPP_NEO_ENABLED         | false                       | Enable or disable **Neo**.
-| OPERATON_BPM_WEBAPP_NEO_APPLICATIONPATH | `neo`                       | Set the **URL** path to listen under; If switching to `ui`, then be sure to change `OPERATON_BPM_WEBAPP_APPLICATIONPATH` to something else.
-| SERVER_PORT                             | 8081                        | The port the `mod-camunda` service listens on.
-| SERVER_SERVLET_CONTEXTPATH              | `/`                         | The context path, or base path, to host at.
-| SPRING_FLYWAY_ENABLED                   | false                       | Database migration support via Spring Flyway.
-| SPRING_JPA_HIBERNATE_DDLAUTO            | update                      | Auto-configure database on startup.
-| TENANT_DEFAULTTENANT                    | diku                        | The name of the default tenant to use.
-| TENANT_FORCETENANT                      | false                       | Forcibly add or overwrite the tenant name using the default tenant.
-| TENANT_INITIALIZEDEFAULTENANT           | true                        | Perform initial auto-creation of tenant in the database (schema, tables, etc..).
-| TENANT_RECREATEDEFAULTTENANT            | false                       | When `TENANT_INITIALIZEDEFAULTTENANT` is true and the database already exists, then drop and re-create the database on start.
+| Name                                      |       Default value         | Description
+|:------------------------------------------|:---------------------------:|:-----------------
+| `DB_CHARSET`                              | `UTF-8`                     | Database charset.
+| `DB_DATABASE`                             | `okapi_modules`             | Postgres database name.
+| `DB_HOST`                                 | `postgres`                  | Postgres host name.
+| `DB_MAXPOOLSIZE`                          | `5`                         | Database max pool size.
+| `DB_PASSWORD`                             | -                           | Postgres user password.
+| `DB_PORT`                                 | `5432`                      | Postgres port.
+| `DB_QUERYTIMEOUT`                         | `60000`                     | Database query timeout.
+| `DB_SCHEMA`                               | `mod_camunda`               | The database schema base name (the tenant is prepended to this).
+| `DB_USERNAME`                             | `folio_admin`               | Postgres user name.
+| `ENV`                                     | `folio`                     | The environment name.
+| `FOLIO_ENV_DEFAULTS_LOGLEVEL_EXPOSE`      | `true`                      | Set the `logLevel` variable expose value.
+| `FOLIO_ENV_DEFAULTS_LOGLEVEL_NAME`        | `logLevel`                  | Set the `logLevel` variable name.
+| `FOLIO_ENV_DEFAULTS_LOGLEVEL_TYPE`        | `literal`                   | Set the `logLevel` variable type.
+| `FOLIO_ENV_DEFAULTS_LOGLEVEL_VALUE`       | `INFO`                      | Set the `logLevel` variable value.
+| `FOLIO_ENV_DEFAULTS_GATEWAYURL_VALUE`     | `http://localhost:9130`     | Set to the same value as `OKAPI_URL`, something like `https://kong:8000`.
+| `FOLIO_GATEWAY_LOGINPATH`                 | `/authn/login-with-expiry`  | Set the log in path.
+| `FOLIO_GATEWAY_TOKENEXPIREOFFSET`         | `15`                        | The amount of time to consider token expired before it actually is when deciding to refresh the token.
+| `JAVA_OPTIONS`                            | `-XX:MaxRAMPercentage=90.0` | Java options.
+| `KAFKA_HOST`                              | `kafka`                     | Kafka broker URL.
+| `KAFKA_PORT`                              | `9092`                      | Kafka broker port.
+| `KAFKA_SECURITY_PROTOCOL`                 | `PLAINTEXT`                 | Kafka security protocol used to communicate with brokers (SSL or PLAINTEXT).
+| `KAFKA_SSL_KEYSTORE_LOCATION`             | -                           | The location of the Kafka key store file. This is optional for client and can be used for two-way authentication for client.
+| `KAFKA_SSL_KEYSTORE_PASSWORD`             | -                           | The store password for the Kafka key store file. This is optional for client and only needed if `ssl.keystore.location` is configured.
+| `KAFKA_SSL_TRUSTSTORE_LOCATION`           | -                           | The location of the Kafka trust store file.
+| `KAFKA_SSL_TRUSTSTORE_PASSWORD`           | -                           | The password for the Kafka trust store file. If a password is not set, trust store file configured will still be used, but integrity checking is disabled.
+| `OKAPI_AUTH_ACCESSCOOKIENAME`             | `folioAccessToken`          | The OKAPI cookie name for the Access token; This is generally never changed.
+| `OKAPI_AUTH_REFRESHCOOKIENAME`            | `folioRefreshToken`         | The OKAPI cookie name for the Refresh token; This is generally never changed.
+| `OKAPI_AUTH_TOKENHEADERNAME`              | `x-okapi-token`             | The OKAPI header token name; This is generally never changed.
+| `OKAPI_URL`                               | `http://localhost:9130`     | Gateway URL, such as `https://kong:8000`.
+| `OPERATON_BPM_ADMINUSER_EMAIL`            | `admin@localhost`           | The e-mail address of the Operaton administration user.
+| `OPERATON_BPM_ADMINUSER_ID`               | `admin`                     | The account name of the Operaton administration user.
+| `OPERATON_BPM_ADMINUSER_PASSWORD`         | `admin`                     | The password of the Operaton administration user.
+| `OPERATON_BPM_DATABASE_SCHEMAUPDATE`      | `true`                      | If Operaton should auto-update the BPM database schema (may result in dropping existing data).
+| `OPERATON_BPM_METRICS`                    | `false`                     | Enable or disable **Operaton** metrics by default.
+| `OPERATON_BPM_WEBAPP_APPLICATIONPATH`     | `ui`                        | Set the **URL** path to listen under for the classic **UI**.
+| `OPERATON_BPM_WEBAPP_NEO_ENABLED`         | `false`                     | Enable or disable **Neo**.
+| `OPERATON_BPM_WEBAPP_NEO_APPLICATIONPATH` | `neo`                       | Set the **URL** path to listen under; If switching to `ui`, then be sure to change `OPERATON_BPM_WEBAPP_APPLICATIONPATH` to something else.
+| `SERVER_PORT`                             | `8081`                      | The port to listen on that must match the `PortBindings`.
+| `SERVER_SERVLET_CONTEXTPATH`              | `/`                         | The context path, or base path, to host at.
+| `TENANT_DEFAULTTENANT`                    | `diku`                      | The name of the default tenant to use.
+| `TENANT_IGNOREEXISTINGTENANTS`            | `false`                     | If tenants already exist, then do not error during tenant creation on existing schema, leaving the existing schema alone.
+| `TENANT_INITIALIZETENANTS`                | `true`                      | Perform initial auto-creation of tenant in the database (schema, tables, etc..).
+| `TENANT_RECREATETENANTS`                  | `false`                     | When `TENANT_INITIALIZETENANTS` is true and the database already exists, then drop and re-create.
 
 The `folio.env.defaults`, which maps to `FOLIO_ENV_DEFAULTS`, supports a set of named objects with a structure similar to the **JSON** below that is also shown in the table above:
 ```json
