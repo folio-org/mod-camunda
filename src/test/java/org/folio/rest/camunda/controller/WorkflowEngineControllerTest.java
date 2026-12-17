@@ -37,10 +37,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.lang.reflect.Method;
 import java.util.stream.Stream;
-import org.folio.rest.camunda.service.CamundaApiService;
+import org.folio.rest.camunda.service.WorkflowEngineService;
 import org.folio.rest.workflow.model.Setup;
 import org.folio.rest.workflow.model.Workflow;
-import org.folio.spring.tenant.properties.TenantProperties;
+import org.folio.spring.tenant.config.TenantConfig;
 import org.folio.spring.test.helper.MapperHelper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -62,9 +62,9 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
-@WebMvcTest(WorkflowController.class)
+@WebMvcTest(WorkflowEngineController.class)
 @ExtendWith(MockitoExtension.class)
-class WorkflowControllerTest {
+class WorkflowEngineControllerTest {
 
   private static final String PATH = "/workflow-engine/workflows";
 
@@ -77,13 +77,13 @@ class WorkflowControllerTest {
   protected JsonMapper mapper;
 
   @Autowired
-  private WorkflowController workflowController;
+  private WorkflowEngineController workflowController;
 
   @MockitoBean
-  private CamundaApiService camundaApiService;
+  private WorkflowEngineService camundaApiService;
 
   @MockitoBean
-  private TenantProperties tenantProperties;
+  private TenantConfig tenantConfig;
 
   @BeforeEach
   void beforeEach() throws JacksonException {
@@ -106,7 +106,7 @@ class WorkflowControllerTest {
     workflow.setDeploymentId("deploymentId");
     workflow.setSetup(new Setup());
 
-    lenient().when(camundaApiService.deployWorkflow(any(), any())).thenReturn(workflow);
+    lenient().when(camundaApiService.deployWorkflow(any())).thenReturn(workflow);
 
     MockHttpServletRequestBuilder request = appendHeaders(post(PATH_ACTIVATE), headers, contentType, accept);
     request = appendParameters(request, parameters);

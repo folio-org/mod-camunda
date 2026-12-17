@@ -55,6 +55,39 @@ public class FolioEnvConfig {
   }
 
   /**
+   * Makes a new copy of the loaded config.
+   *
+   * The base configuration has the shared variables.
+   * The shared/global FolioEnvConfig should be used for calling this function.
+   * Call this function to provision a new tenant instance with a map from this.
+   *
+   * @return A copy of the defaults in a new FolioEnvConfig instance.
+   */
+  public FolioEnvConfig copy() {
+
+    final FolioEnvConfig duplicate = new FolioEnvConfig();
+    final ConcurrentMap<String, FolioEnvDefaultsItem> copiedDefaults = new ConcurrentHashMap<>();
+
+    defaults.forEach((name, item) -> {
+      final String value = item.getValue();
+
+      final FolioEnvDefaultsItem cloned = new FolioEnvDefaultsItem(
+        item.getExpose(),
+        item.getName(),
+        item.getType(),
+        value
+      );
+
+      // The prepareByType() inside the constructor re-validates URL/URL_PATH and re-wraps SECURE into a fresh GuardedString.
+      copiedDefaults.put(name, cloned);
+    });
+
+    duplicate.setDefaults(copiedDefaults);
+
+    return duplicate;
+  }
+
+  /**
    * Loop through each item in the defaults.
    *
    * @param action The call back function.

@@ -24,22 +24,22 @@
       "handlers": [
         {
           "methods": ["GET"],
-          "pathPattern": "/camunda/deployment",
+          "pathPattern": "/engine-rest/deployment",
           "permissionsRequired": ["camunda.process.collection.get"]
         },
         {
           "methods": ["GET"],
-          "pathPattern": "/camunda/deployment/{id}",
+          "pathPattern": "/engine-rest/deployment/{id}",
           "permissionsRequired": ["camunda.process.item.get"]
         },
         {
           "methods": ["POST"],
-          "pathPattern": "/camunda/deployment/create",
+          "pathPattern": "/engine-rest/deployment/create",
           "permissionsRequired": ["camunda.process.item.post"]
         },
         {
           "methods": ["DELETE"],
-          "pathPattern": "/camunda/deployment/{id}",
+          "pathPattern": "/engine-rest/deployment/{id}",
           "permissionsRequired": ["camunda.process.item.delete"]
         }
       ]
@@ -76,12 +76,12 @@
       "handlers": [
         {
           "methods": ["GET"],
-          "pathPattern": "/camunda/decision-definition",
+          "pathPattern": "/engine-rest/decision-definition",
           "permissionsRequired": ["camunda.decision_definition.collection.get"]
         },
         {
           "methods": ["GET"],
-          "pathPattern": "/camunda/decision-definition/{id}",
+          "pathPattern": "/engine-rest/decision-definition/{id}",
           "permissionsRequired": ["camunda.decision_definition.item.get"]
         }
       ]
@@ -92,27 +92,27 @@
       "handlers": [
         {
           "methods": ["GET"],
-          "pathPattern": "/camunda/task",
+          "pathPattern": "/engine-rest/task",
           "permissionsRequired": ["camunda.task.collection.get"]
         },
         {
           "methods": ["GET"],
-          "pathPattern": "/camunda/task/{id}",
+          "pathPattern": "/engine-rest/task/{id}",
           "permissionsRequired": ["camunda.task.item.get"]
         },
         {
           "methods": ["POST"],
-          "pathPattern": "/camunda/task/{id}/claim",
+          "pathPattern": "/engine-rest/task/{id}/claim",
           "permissionsRequired": ["camunda.task_claim.item.post"]
         },
         {
           "methods": ["POST"],
-          "pathPattern": "/camunda/task/{id}/unclaim",
+          "pathPattern": "/engine-rest/task/{id}/unclaim",
           "permissionsRequired": ["camunda.task_unclaim.item.post"]
         },
         {
           "methods": ["POST"],
-          "pathPattern": "/camunda/task/{id}/complete",
+          "pathPattern": "/engine-rest/task/{id}/complete",
           "permissionsRequired": ["camunda.task_complete.item.post"]
         }
       ]
@@ -123,7 +123,7 @@
       "handlers": [
         {
           "methods": ["POST"],
-          "pathPattern": "/camunda/message",
+          "pathPattern": "/engine-rest/message",
           "permissionsRequired": ["camunda.message.item.post"]
         }
       ]
@@ -134,13 +134,13 @@
       "handlers": [
         {
           "methods": ["POST"],
-          "pathPattern": "/workflow-engine/workflows/activate",
+          "pathPattern": "/camunda/workflow-engine/workflows/activate",
           "permissionsRequired": ["camunda.workflow_engine_workflows_activate.item.post"],
           "permissionsDesired": ["camunda.workflow-engine.workflows.*"]
         },
         {
           "methods": ["POST"],
-          "pathPattern": "/workflow-engine/workflows/deactivate",
+          "pathPattern": "/camunda/workflow-engine/workflows/deactivate",
           "permissionsRequired": ["camunda.workflow_engine_workflows_deactivate.item.post"],
           "permissionsDesired": ["camunda.workflow-engine.workflows.*"]
         }
@@ -153,7 +153,7 @@
       "handlers" : [
         {
           "methods" : [ "GET" ],
-          "pathPattern" : "/_/jsonSchemas"
+          "pathPattern": "/_/jsonSchemas"
         }
       ]
     },
@@ -164,7 +164,7 @@
       "handlers" : [
         {
           "methods" : [ "GET" ],
-          "pathPattern" : "/_/ramls"
+          "pathPattern": "/_/ramls"
         }
       ]
     },
@@ -175,7 +175,7 @@
       "handlers" : [
         {
           "methods" : [ "POST", "DELETE" ],
-          "pathPattern" : "/_/tenant"
+          "pathPattern": "/_/tenant"
         }
       ]
     }
@@ -314,22 +314,24 @@
       }
     },
     "env": [
-      { "name": "JAVA_OPTIONS", "value": "-XX:MaxRAMPercentage=90.0", "description": "Java options." },
-      { "name": "CAMUNDA_BPM_ADMINUSER_EMAIL", "value": "admin@localhost", "description": "The e-mail address of the Camunda administration user." },
-      { "name": "CAMUNDA_BPM_ADMINUSER_ID", "value": "admin", "description": "The account name of the Camunda administration user." },
-      { "name": "CAMUNDA_BPM_ADMINUSER_PASSWORD", "value": "admin", "description": "The password of the Camunda administration user." },
-      { "name": "CAMUNDA_BPM_DATABASE_SCHEMAUPDATE", "value": "true", "description": "If Camunda should auto-update the BPM database schema." },
-      { "name": "CAMUNDA_BPM_METRICS", "value": "false", "description": "Enable or disable Camunda metrics by default." },
       { "name": "DB_HOST", "value": "postgres", "description": "Postgres host name." },
       { "name": "DB_PORT", "value": "5432", "description": "Postgres port." },
       { "name": "DB_USERNAME", "value": "folio_admin", "description": "Postgres user name." },
       { "name": "DB_PASSWORD", "value": "folio_admin", "description": "Postgres user name password." },
       { "name": "DB_DATABASE", "value": "okapi_modules", "description": "Postgres database name." },
-      { "name": "DB_SCHEMA", "value": "diku_mod_camunda", "description": "Postgres database schema name." },
+      { "name": "DB_SCHEMA", "value": "mod_camunda", "description": "The database schema base name (the tenant is prepended to this)." },
       { "name": "DB_QUERYTIMEOUT", "value": "60000", "description": "Database query timeout." },
       { "name": "DB_CHARSET", "value": "UTF-8", "description": "Database charset." },
       { "name": "DB_MAXPOOLSIZE", "value": "16", "description": "Database max pool size." },
       { "name": "ENV", "value": "folio", "description": "The environment name." },
+      { "name": "FOLIO_ENV_DEFAULTS_LOGLEVEL_EXPOSE", "value": "true", "description": "Set the `logLevel` variable expose value." },
+      { "name": "FOLIO_ENV_DEFAULTS_LOGLEVEL_NAME", "value": "logLevel", "description": "Set the `logLevel` variable name." },
+      { "name": "FOLIO_ENV_DEFAULTS_LOGLEVEL_TYPE", "value": "literal", "description": "Set the `logLevel` variable type." },
+      { "name": "FOLIO_ENV_DEFAULTS_LOGLEVEL_VALUE", "value": "INFO", "description": "Set the `logLevel` variable value." },
+      { "name": "FOLIO_ENV_DEFAULTS_GATEWAYURL_VALUE", "value": "http://localhost:9130", "description": "Set to the same value as `OKAPI_URL`, something like `https://kong:8000`." },
+      { "name": "FOLIO_GATEWAY_LOGINPATH", "value": "/authn/login-with-expiry", "description": "Set the log in path." },
+      { "name": "FOLIO_GATEWAY_TOKENEXPIREOFFSET", "value": "15", "description": "The amount of time to consider token expired before it actually is when deciding to refresh the token." },
+      { "name": "JAVA_OPTIONS", "value": "-XX:MaxRAMPercentage=90.0", "description": "Java options." },
       { "name": "KAFKA_HOST", "value": "http://kafka", "description": "Kafka broker URL." },
       { "name": "KAFKA_PORT", "value": "9092", "description": "Kafka broker port." },
       { "name": "KAFKA_SECURITY_PROTOCOL", "value": "PLAINTEXT", "description": "Kafka security protocol used to communicate with brokers (SSL or PLAINTEXT)." },
@@ -338,16 +340,15 @@
       { "name": "KAFKA_SSL_TRUSTSTORE_LOCATION", "value": "", "description": "The location of the Kafka trust store file." },
       { "name": "KAFKA_SSL_TRUSTSTORE_PASSWORD", "value": "", "description": "The password for the Kafka trust store file. If a password is not set, trust store file configured will still be used, but integrity checking is disabled." },
       { "name": "OKAPI_URL", "value": "http://10.0.2.15:9130", "description": "The URL to the OKAPI service." },
+      { "name": "OPERATON_BPM_ADMINUSER_EMAIL", "value": "admin@localhost", "description": "The e-mail address of the Operaton administration user." },
+      { "name": "OPERATON_BPM_ADMINUSER_ID", "value": "admin", "description": "The account name of the Operaton administration user." },
+      { "name": "OPERATON_BPM_ADMINUSER_PASSWORD", "value": "admin", "description": "The password of the Operaton administration user." },
       { "name": "SERVER_PORT", "value": "8081", "description": "The port to listen on that must match the PortBindings." },
       { "name": "SERVER_SERVLET_CONTEXTPATH", "value": "/", "description": "The context path, or base path, to host at." },
-      { "name": "CAMUNDA_BPM_WEBAPP_APPLICATIONPATH", "value": "camunda", "description": "The path (without the leading forward slash) that the camunda UI listens on (must not be the same as the SPRING_JERSEY_APPLICATIONPATH)." },
-      { "name": "SPRING_FLYWAY_ENABLED", "value": "false", "description": "Database migration support via Spring Flyway." },
-      { "name": "SPRING_JERSEY_APPLICATIONPATH", "value": "camunda", "description": "The path (without the leading forward slash) that the workflow-engine listens on (the module descriptor pathPattern paths must match this)." },
-      { "name": "SPRING_JPA_HIBERNATE_DDLAUTO", "value": "update", "description": "Auto-configure database on startup." },
       { "name": "TENANT_DEFAULTTENANT", "value": "diku", "description": "The name of the default tenant to use." },
-      { "name": "TENANT_FORCETENANT", "value": "false", "description": "Forcibly add or overwrite the tenant name using the default tenant." },
-      { "name": "TENANT_INITIALIZEDEFAULTTENANT", "value": "true", "description": "Perform initial auto-creation of tenant in the DB (schema, tables, etc..)." },
-      { "name": "TENANT_RECREATEDEFAULTTENANT", "value": "false", "description": "When TENANT_INITIALIZEDEFAULTTENANT is true and the DB already exists, then drop and re-create." }
+      { "name": "TENANT_IGNOREEXISTINGTENANTS", "value": "false", "description": "If tenants already exist, then do not error during tenant creation on existing schema, leaving the existing schema alone." },
+      { "name": "TENANT_INITIALIZETENANTS", "value": "true", "description": "Perform initial auto-creation of tenant in the DB (schema, tables, etc..)." },
+      { "name": "TENANT_RECREATETENANTS", "value": "false", "description": "When TENANT_INITIALIZETENANTS is true and the DB already exists, then drop and re-create." }
     ]
   }
 }

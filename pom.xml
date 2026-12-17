@@ -32,7 +32,7 @@
     <graalvm.ruby.version>25.0.0</graalvm.ruby.version>
     <maven.javadoc.skip>true</maven.javadoc.skip>
     <openapi.server.port>9000</openapi.server.port>
-    <operaton.version>2.2.1</operaton.version>
+    <operaton.version>2.2.2</operaton.version>
     <spring-module-core.version>2.2.0-SNAPSHOT</spring-module-core.version>
     <workflow-components.version>1.3.0-SNAPSHOT</workflow-components.version>
     <connector-framework-internal.version>1.7.0.0</connector-framework-internal.version>
@@ -200,7 +200,7 @@
     <dependency>
       <groupId>org.apache.commons</groupId>
       <artifactId>commons-lang3</artifactId>
-      <version>3.21.0</version>
+      <version>3.22.0</version>
     </dependency>
 
     <dependency>
@@ -267,7 +267,7 @@
     <dependency>
       <groupId>com.googlecode.libphonenumber</groupId>
       <artifactId>libphonenumber</artifactId>
-      <version>9.0.43</version>
+      <version>9.0.44</version>
     </dependency>
 
     <dependency>
@@ -379,7 +379,7 @@
     <dependency>
       <groupId>org.bouncycastle</groupId>
       <artifactId>bcprov-jdk18on</artifactId>
-      <version>1.86</version>
+      <version>1.87</version>
     </dependency>
 
     <dependency>
@@ -613,43 +613,59 @@
 
     <profile>
       <id>openapi</id>
+
+      <properties>
+        <spring-boot.run.profiles>openapi</spring-boot.run.profiles>
+      </properties>
+
       <build>
         <plugins>
           <plugin>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-maven-plugin</artifactId>
+
             <configuration>
               <skip>false</skip>
+
+              <jvmArguments>-Dspring.application.admin.enabled=true -Dspring.profiles.active=openapi -Dfolio.tenant.validation=false -Dheader.validation.x-okapi-tenant.exclude.base-paths=/</jvmArguments>
+
               <arguments>
+                <argument>--operaton.bpm.database.schema-update=false</argument>
+                <argument>--operaton.bpm.database.type=h2</argument>
                 <argument>--server.port=${openapi.server.port}</argument>
+                <argument>--spring.datasource.url=jdbc:h2:mem:mod-camunda;DB_CLOSE_DELAY=-1;QUERY_CACHE_SIZE=0;DATABASE_TO_LOWER=true;INIT=CREATE SCHEMA IF NOT EXISTS diku_mod_camunda</argument>
+                <argument>--spring.datasource.driverClassName=org.h2.Driver</argument>
+                <argument>--spring.jpa.database-platform=org.hibernate.dialect.H2Dialect</argument>
+                <argument>--spring.jpa.hibernate.ddl-auto=none</argument>
+                <argument>--spring.sql.init.platform=h2</argument>
+                <argument>--tenant.recreate-tenants=true</argument>
               </arguments>
-              <systemPropertyVariables>
-                <server.port>${openapi.server.port}</server.port>
-                <spring.sql.init.platform>h2</spring.sql.init.platform>
-                <spring.datasource.driverClassName>org.h2.Driver</spring.datasource.driverClassName>
-                <spring.datasource.url>jdbc:h2:mem:AZ;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;MODE=PostgreSQL;DATABASE_TO_LOWER=true;DEFAULT_NULL_ORDERING=HIGH</spring.datasource.url>
-                <spring.jpa.database-platform>org.hibernate.dialect.H2Dialect</spring.jpa.database-platform>
-                <spring.jpa.hibernate.ddl-auto>create-drop</spring.jpa.hibernate.ddl-auto>
-              </systemPropertyVariables>
             </configuration>
+
             <executions>
               <execution>
                 <id>openapi-repackage</id>
+
                 <goals>
                   <goal>repackage</goal>
                 </goals>
+
                 <configuration>
                   <mainClass>org.folio.rest.camunda.SpringOkapiModule</mainClass>
                 </configuration>
               </execution>
+
               <execution>
                 <id>openapi-repackage-start</id>
+
                 <goals>
                   <goal>start</goal>
                 </goals>
               </execution>
+
               <execution>
                 <id>openapi-repackage-stop</id>
+
                 <goals>
                   <goal>stop</goal>
                 </goals>
@@ -660,17 +676,26 @@
           <plugin>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-maven-plugin</artifactId>
+
             <configuration>
               <apiDocsUrl>http://localhost:${openapi.server.port}/api-docs.yaml</apiDocsUrl>
               <outputFileName>openapi.yaml</outputFileName>
               <outputDir>src/main/resources/</outputDir>
+              <skip>false</skip>
+
+              <!-- Stub out tenant token header so that TenantFilter is happy. -->
+              <headers>
+                <x-okapi-tenant>diku</x-okapi-tenant>
+              </headers>
             </configuration>
+
             <executions>
               <execution>
-              <id>openapi-generate-api</id>
-              <goals>
-                <goal>generate</goal>
-              </goals>
+                <id>openapi-generate-api</id>
+
+                <goals>
+                  <goal>generate</goal>
+                </goals>
               </execution>
             </executions>
           </plugin>
